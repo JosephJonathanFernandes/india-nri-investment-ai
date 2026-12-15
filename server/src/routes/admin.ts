@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { db } from '../db';
 import { requireAuth, requireAdmin, AuthRequest } from '../middleware/auth';
+import { notifySubscribersOfRuleChange } from '../services/regulatoryAlerts';
+import { auditLog } from '../middleware/audit';
 
 const router = Router();
 
@@ -59,11 +61,22 @@ router.post('/rules/:id/publish', requireAuth, requireAdmin, async (req: AuthReq
     res.status(400).json({ error: 'already_published', message: 'Rule is already published.' });
     return;
   }
+  const previousStatus = rule.status;
   const updated = await db.updateEligibilityRule(rule.id, {
     ...rule,
     status: 'PUBLISHED',
+    version: rule.version + 1,
     lastVerified: new Date(),
   });
+
+  // Fan out to matching watchlist subscribers (in-app + optional email).
+  await notifySubscribersOfRuleChange(updated, {
+    field: 'status',
+    oldValue: previousStatus,
+    newValue: 'PUBLISHED',
+    note: 'The rule was reviewed and published with a new version.',
+  });
+
   res.json({ rule: updated });
 });
 
@@ -147,5 +160,41 @@ router.get('/audit-logs', requireAuth, requireAdmin, async (req: AuthRequest, re
   const logs = await db.listAuditLogs(filter);
   res.json({ auditLogs: logs });
 });
+
+/** GET /api/admin/rule-reports - User-submitted rule reports */
+router.get('/rule-reports', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+  const status = (req.query as any).status as string | undefined;
+  const reports = await db.listRuleReports(status ? { status } : undefined);
+  res.json({ reports, openCount: reports.filter((r: any) => r.status === 'OPEN').length });
+});
+
+/** PUT /api/admin/rule-reports/:id - Resolve or dismiss a rule report */
+router.put(
+  '/rule-reports/:id',
+  requireAuth,
+  requireAdmin,
+  auditLog('RULE_REPORT_RESOLVE', 'RuleReport'),
+  async (req: AuthRequest, res) => {
+    const report = await db.findRuleReportById(req.params.id);
+    if (!report) {
+      res.status(404).json({ error: 'not_found', message: 'Report not found.' });
+      return;
+    }
+    const status = (req.body as any)?.status;
+    if (!['RESOLVED', 'DISMISSED'].includes(status)) {
+      res.status(400).json({
+        error: 'validation_error',
+        message: 'Status must be RESOLVED or DISMISSED.',
+      });
+      return;
+    }
+    const updated = await db.updateRuleReport(report.id, {
+      status,
+      resolvedAt: new Date(),
+      resolvedBy: req.user!.userId,
+    });
+    res.json({ report: updated });
+  }
+);
 
 export default router;

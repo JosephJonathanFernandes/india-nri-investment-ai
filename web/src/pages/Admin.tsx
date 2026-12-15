@@ -41,8 +41,11 @@ export default function Admin() {
   const [unresolved, setUnresolved] = useState<any[]>([]);
   const [conflicts, setConflicts] = useState<any[]>([]);
   const [expiring, setExpiring] = useState<any[]>([]);
+  const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'rules' | 'conflicts' | 'expiring' | 'unresolved' | 'updates'>('rules');
+  const [activeTab, setActiveTab] = useState<
+    'rules' | 'conflicts' | 'expiring' | 'unresolved' | 'updates' | 'reports'
+  >('rules');
   const [newRule, setNewRule] = useState({
     ruleId: '',
     categoryId: '',
@@ -64,20 +67,33 @@ export default function Admin() {
 
   const load = async () => {
     try {
-      const [r, u, un, cf, ex] = await Promise.all([
+      const [r, u, un, cf, ex, rep] = await Promise.all([
         api.get<{ rules: any[] }>('/rules'),
         api.get<{ updates: any[] }>('/admin/updates'),
         api.get<{ unresolvedChecks: any[] }>('/admin/unresolved-checks'),
         api.get<{ conflicts: any[] }>('/admin/rules/conflicts'),
         api.get<{ expiringRules: any[] }>('/admin/rules/expiring'),
+        api.get<{ reports: any[] }>('/admin/rule-reports'),
       ]);
       setRules(r.rules || []);
       setUpdates(u.updates || []);
       setUnresolved(un.unresolvedChecks || []);
       setConflicts(cf.conflicts || []);
       setExpiring(ex.expiringRules || []);
+      setReports(rep.reports || []);
     } catch {}
     setLoading(false);
+  };
+
+  const resolveReport = async (id: string, status: 'RESOLVED' | 'DISMISSED') => {
+    try {
+      await api.put(`/admin/rule-reports/${id}`, { status });
+      setReports((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status } : r))
+      );
+    } catch (err: any) {
+      setError(err.message || 'Failed to update report.');
+    }
   };
 
   const addRule = async (e: React.FormEvent) => {
@@ -168,9 +184,10 @@ export default function Admin() {
     { id: 'conflicts', label: 'Conflicts', count: conflicts.length },
     { id: 'expiring', label: 'Expiring', count: expiring.length },
     { id: 'unresolved', label: 'Unresolved', count: unresolved.length },
+    { id: 'reports', label: 'Rule reports', count: reports.filter((r: any) => r.status === 'OPEN').length },
     { id: 'updates', label: 'Updates', count: updates.length },
   ] as {
-    id: 'rules' | 'conflicts' | 'expiring' | 'unresolved' | 'updates';
+    id: 'rules' | 'conflicts' | 'expiring' | 'unresolved' | 'updates' | 'reports';
     label: string;
     count: number;
   }[];
@@ -199,7 +216,7 @@ export default function Admin() {
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as 'rules' | 'conflicts' | 'expiring' | 'unresolved' | 'updates')}
+              onClick={() => setActiveTab(tab.id as 'rules' | 'conflicts' | 'expiring' | 'unresolved' | 'updates' | 'reports')}
               className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
                 activeTab === tab.id
                   ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
@@ -615,6 +632,81 @@ export default function Admin() {
                     <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
                       {c.check.summary}
                     </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Rule Reports Tab */}
+        {activeTab === 'reports' && (
+          <Card>
+            <CardHeader className="p-5 pb-3">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <h3 className="font-bold text-navy-900 dark:text-white">
+                  User-submitted rule reports ({reports.filter((r: any) => r.status === 'OPEN').length}{' '}
+                  open)
+                </h3>
+              </div>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Flagged rules from the public Rule Explorer. Re-verify the source before resolving.
+              </p>
+            </CardHeader>
+            <CardContent className="p-5 pt-0">
+              <div className="space-y-3">
+                {reports.length === 0 && (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">No reports yet.</p>
+                )}
+                {reports.map((rep: any) => (
+                  <div
+                    key={rep.id}
+                    className="p-3 rounded-xl border border-gray-100 dark:border-white/10 bg-white dark:bg-navy-800"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-navy-900 dark:text-white">
+                          {rep.ruleId}
+                        </span>
+                        <Badge
+                          variant={rep.status === 'OPEN' ? 'restriction' : 'insufficient'}
+                          className="text-[10px]"
+                        >
+                          {rep.status}
+                        </Badge>
+                        <Badge variant="outline" className="text-[10px]">
+                          {rep.reason}
+                        </Badge>
+                      </div>
+                      <span className="text-[10px] text-gray-400">
+                        {new Date(rep.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    {rep.details && (
+                      <p className="text-sm text-gray-600 dark:text-gray-300">{rep.details}</p>
+                    )}
+                    <div className="flex items-center justify-between mt-2">
+                      <span className="text-[10px] text-gray-400">reported by {rep.userId}</span>
+                      {rep.status === 'OPEN' && (
+                        <div className="flex gap-2">
+                          <Button
+                            variant="emerald"
+                            size="sm"
+                            onClick={() => resolveReport(rep.id, 'RESOLVED')}
+                          >
+                            Resolve
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => resolveReport(rep.id, 'DISMISSED')}
+                          >
+                            Dismiss
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

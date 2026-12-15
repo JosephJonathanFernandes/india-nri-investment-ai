@@ -31,8 +31,8 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
-import { ThemeToggle } from '@/components/layout/Navbar';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import Skeleton from '@/components/ui/skeleton';
 import { type EligibilityCheck } from '@/types';
 import { OutcomeDonut } from '@/components/charts/OutcomeDonut';
 import { RiskLiquidityChart } from '@/components/charts/RiskLiquidityChart';
@@ -224,8 +224,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-    </div>
-  );
+    );
   }
 
   const recent = checks.slice(0, 3);

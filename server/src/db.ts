@@ -227,6 +227,37 @@ interface StoreAuditLog {
   metadata?: Json | null;
   createdAt: Date;
 }
+interface StoreWatchlistSubscription {
+  id: string;
+  userId: string;
+  country: string;
+  residencyStatus: string;
+  emailAlerts: boolean;
+  createdAt: Date;
+}
+interface StoreNotification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  ruleId?: string | null;
+  metadata?: Json | null;
+  readAt?: Date | null;
+  createdAt: Date;
+}
+interface StoreRuleReport {
+  id: string;
+  ruleId: string;
+  ruleInternalId?: string | null;
+  userId: string;
+  reason: string;
+  details?: string | null;
+  status: string;
+  createdAt: Date;
+  resolvedAt?: Date | null;
+  resolvedBy?: string | null;
+}
 
 class MemoryDb {
   users = new Map<string, StoreUser>();
@@ -243,6 +274,9 @@ class MemoryDb {
   chatConversations = new Map<string, StoreChatConversation>();
   chatMessages = new Map<string, StoreChatMessage>();
   auditLogs = new Map<string, StoreAuditLog>();
+  watchlistSubscriptions = new Map<string, StoreWatchlistSubscription>();
+  notifications = new Map<string, StoreNotification>();
+  ruleReports = new Map<string, StoreRuleReport>();
 
   // ---- User ----
   async createUser(data: Partial<StoreUser>): Promise<StoreUser> {
@@ -795,6 +829,132 @@ class MemoryDb {
   async $disconnect(): Promise<void> {
     // no-op for in-memory
   }
+
+  // ---- WatchlistSubscription ----
+  async createWatchlistSubscription(
+    data: Partial<StoreWatchlistSubscription>
+  ): Promise<StoreWatchlistSubscription> {
+    const existing = [...this.watchlistSubscriptions.values()].find(
+      (s) =>
+        s.userId === data.userId &&
+        s.country === data.country &&
+        s.residencyStatus === data.residencyStatus
+    );
+    if (existing) return { ...existing };
+    const id = data.id || uid();
+    const sub: StoreWatchlistSubscription = {
+      id,
+      userId: data.userId!,
+      country: data.country!,
+      residencyStatus: data.residencyStatus!,
+      emailAlerts: data.emailAlerts ?? true,
+      createdAt: data.createdAt ?? now(),
+    };
+    this.watchlistSubscriptions.set(id, sub);
+    return { ...sub };
+  }
+  async listWatchlistSubscriptionsByUser(userId: string): Promise<StoreWatchlistSubscription[]> {
+    return [...this.watchlistSubscriptions.values()]
+      .filter((s) => s.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((s) => ({ ...s }));
+  }
+  async listAllWatchlistSubscriptions(): Promise<StoreWatchlistSubscription[]> {
+    return [...this.watchlistSubscriptions.values()].map((s) => ({ ...s }));
+  }
+  async findWatchlistSubscriptionById(id: string): Promise<StoreWatchlistSubscription | null> {
+    const found = this.watchlistSubscriptions.get(id);
+    return found ? { ...found } : null;
+  }
+  async deleteWatchlistSubscription(id: string): Promise<boolean> {
+    return this.watchlistSubscriptions.delete(id);
+  }
+
+  // ---- Notification ----
+  async createNotification(data: Partial<StoreNotification>): Promise<StoreNotification> {
+    const id = data.id || uid();
+    const notification: StoreNotification = {
+      id,
+      userId: data.userId!,
+      type: data.type ?? 'SYSTEM',
+      title: data.title!,
+      message: data.message!,
+      ruleId: data.ruleId ?? null,
+      metadata: data.metadata ?? null,
+      readAt: data.readAt ?? null,
+      createdAt: data.createdAt ?? now(),
+    };
+    this.notifications.set(id, notification);
+    return { ...notification };
+  }
+  async listNotificationsByUser(userId: string): Promise<StoreNotification[]> {
+    return [...this.notifications.values()]
+      .filter((n) => n.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 100)
+      .map((n) => ({ ...n }));
+  }
+  async countUnreadNotifications(userId: string): Promise<number> {
+    let count = 0;
+    for (const n of this.notifications.values()) {
+      if (n.userId === userId && !n.readAt) count++;
+    }
+    return count;
+  }
+  async markNotificationRead(id: string): Promise<StoreNotification | null> {
+    const existing = this.notifications.get(id);
+    if (!existing) return null;
+    const updated: StoreNotification = { ...existing, readAt: existing.readAt ?? now() };
+    this.notifications.set(id, updated);
+    return { ...updated };
+  }
+  async markAllNotificationsRead(userId: string): Promise<number> {
+    let count = 0;
+    for (const [id, n] of this.notifications) {
+      if (n.userId === userId && !n.readAt) {
+        this.notifications.set(id, { ...n, readAt: now() });
+        count++;
+      }
+    }
+    return count;
+  }
+
+  // ---- RuleReport ----
+  async createRuleReport(data: Partial<StoreRuleReport>): Promise<StoreRuleReport> {
+    const id = data.id || uid();
+    const report: StoreRuleReport = {
+      id,
+      ruleId: data.ruleId!,
+      ruleInternalId: data.ruleInternalId ?? null,
+      userId: data.userId!,
+      reason: data.reason!,
+      details: data.details ?? null,
+      status: data.status ?? 'OPEN',
+      createdAt: data.createdAt ?? now(),
+      resolvedAt: data.resolvedAt ?? null,
+      resolvedBy: data.resolvedBy ?? null,
+    };
+    this.ruleReports.set(id, report);
+    return { ...report };
+  }
+  async listRuleReports(filter?: { status?: string }): Promise<StoreRuleReport[]> {
+    let reports = [...this.ruleReports.values()];
+    if (filter?.status) reports = reports.filter((r) => r.status === filter.status);
+    return reports
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((r) => ({ ...r }));
+  }
+  async findRuleReportById(id: string): Promise<StoreRuleReport | null> {
+    const found = this.ruleReports.get(id);
+    return found ? { ...found } : null;
+  }
+  async updateRuleReport(id: string, data: Partial<StoreRuleReport>): Promise<StoreRuleReport | null> {
+    const existing = this.ruleReports.get(id);
+    if (!existing) return null;
+    const updated: StoreRuleReport = { ...existing, ...data, id };
+    this.ruleReports.set(id, updated);
+    return { ...updated };
+  }
 }
 
 const memory = new MemoryDb();
@@ -815,6 +975,9 @@ export type {
   StoreChatConversation,
   StoreChatMessage,
   StoreAuditLog,
+  StoreWatchlistSubscription,
+  StoreNotification,
+  StoreRuleReport,
 };
 
 // ---------------------------------------------------------------------------
@@ -1055,6 +1218,77 @@ export const db = {
           take: filter?.limit ?? 100,
         })
       : memory.listAuditLogs(filter),
+
+  // WatchlistSubscription
+  createWatchlistSubscription: (data: any) =>
+    usePrisma
+      ? createPrisma().watchlistSubscription.create({ data })
+      : memory.createWatchlistSubscription(data),
+  listWatchlistSubscriptionsByUser: (userId: string) =>
+    usePrisma
+      ? createPrisma().watchlistSubscription.findMany({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+        })
+      : memory.listWatchlistSubscriptionsByUser(userId),
+  listAllWatchlistSubscriptions: () =>
+    usePrisma
+      ? createPrisma().watchlistSubscription.findMany()
+      : memory.listAllWatchlistSubscriptions(),
+  findWatchlistSubscriptionById: (id: string) =>
+    usePrisma
+      ? createPrisma().watchlistSubscription.findUnique({ where: { id } })
+      : memory.findWatchlistSubscriptionById(id),
+  deleteWatchlistSubscription: (id: string) =>
+    usePrisma
+      ? createPrisma().watchlistSubscription.delete({ where: { id } })
+      : memory.deleteWatchlistSubscription(id),
+
+  // Notification
+  createNotification: (data: any) =>
+    usePrisma ? createPrisma().notification.create({ data }) : memory.createNotification(data),
+  listNotificationsByUser: (userId: string) =>
+    usePrisma
+      ? createPrisma().notification.findMany({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+          take: 100,
+        })
+      : memory.listNotificationsByUser(userId),
+  countUnreadNotifications: (userId: string) =>
+    usePrisma
+      ? createPrisma().notification.count({ where: { userId, readAt: null } })
+      : memory.countUnreadNotifications(userId),
+  markNotificationRead: (id: string) =>
+    usePrisma
+      ? createPrisma().notification.update({ where: { id }, data: { readAt: new Date() } })
+      : memory.markNotificationRead(id),
+  markAllNotificationsRead: (userId: string) =>
+    usePrisma
+      ? createPrisma().notification.updateMany({
+          where: { userId, readAt: null },
+          data: { readAt: new Date() },
+        })
+      : memory.markAllNotificationsRead(userId),
+
+  // RuleReport
+  createRuleReport: (data: any) =>
+    usePrisma ? createPrisma().ruleReport.create({ data }) : memory.createRuleReport(data),
+  listRuleReports: (filter?: any) =>
+    usePrisma
+      ? createPrisma().ruleReport.findMany({
+          where: filter,
+          orderBy: { createdAt: 'desc' },
+        })
+      : memory.listRuleReports(filter),
+  findRuleReportById: (id: string) =>
+    usePrisma
+      ? createPrisma().ruleReport.findUnique({ where: { id } })
+      : memory.findRuleReportById(id),
+  updateRuleReport: (id: string, data: any) =>
+    usePrisma
+      ? createPrisma().ruleReport.update({ where: { id }, data })
+      : memory.updateRuleReport(id, data),
 
   $connect: tryConnectPrisma,
   $disconnect: async () => {

@@ -63,7 +63,11 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Investment Comparison** | Side-by-side comparison table + Recharts risk & liquidity bar chart |
 | **Tax & Repatriation Explainer** | Versioned illustrative estimates, clearly marked as non-definitive |
 | **Settings & Profile** | Profile management, light/dark mode, logout |
-| **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates |
+| **Regulatory Watchlist & Alerts** | Follow rule changes by country + residency status; in-app notification bell with unread badge, optional email alerts via webhook |
+| **What-if Scenario Simulator** | Compare up to 4 profiles (country / residency / repatriation) side by side against the same deterministic engine; highlights divergent outcomes |
+| **Rule Explorer** | Public, filterable browser of published rules with sources, verification dates and versions; users can flag outdated rules into the admin review queue |
+| **Verdict Explainability** | "Why this verdict?" panel showing the matched rule chain, conflicts between rules, and which inputs would sharpen the result |
+| **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization |
 
 ---
@@ -169,6 +173,9 @@ nri-investment-simplifier/
 | `EligibilityRule` | Versioned regulatory rules with conditions & outcomes |
 | `RegulatorySource` | Official source URLs (RBI, SEBI, ITD, etc.) |
 | `EligibilityCheck` / `EligibilityResult` | Deterministic check results with rule references |
+| `WatchlistSubscription` | Per-user country + residency follow list for regulatory alerts |
+| `Notification` | In-app alerts (rule changes) with read state |
+| `RuleReport` | User-flagged rules awaiting admin review |
 | `Checklist` / `ChecklistItem` | Conditional document checklists |
 | `SavedInvestment` | User-saved investment options |
 | `RegulatoryUpdate` | Admin-published regulatory announcements |
@@ -285,14 +292,15 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (eligibility engine — 8 tests, all passing)
+npm test          # Vitest (66 tests: rules engine + API integration, all passing)
 ```
 
 Tests cover:
 - Country-specific restrictions
-- Conflicting and missing regulatory data
+- Conflicting and missing regulatory data (incl. conflict detection and missing-input reporting)
 - Repatriation conditions
 - Illustrative vs verified rule flags
+- API integration: auth, profile, eligibility, checklists, tax, admin, watchlist alerts, simulator, rule explorer and reports
 
 ---
 
@@ -305,9 +313,16 @@ Tests cover:
 | `/api/auth/me` | GET | Current user + profile | Required |
 | `/api/profile` | GET/PUT | User profile | Required (owner) |
 | `/api/eligibility/check` | POST | Run eligibility check | Optional |
+| `/api/eligibility/simulate` | POST | Compare up to 5 hypothetical profiles | Optional |
 | `/api/eligibility/history` | GET | User's check history | Required |
 | `/api/investments/categories` | GET | List 9 investment categories | Optional |
 | `/api/rules` | GET/POST/DELETE | Eligibility rules | Required / Admin |
+| `/api/rules/explorer` | GET | Public published-rule browser (filters + pagination) | Public |
+| `/api/rules/:id/report` | POST | Flag a rule as outdated/incorrect | Required |
+| `/api/watchlist` | GET/POST/DELETE | Regulatory alert subscriptions | Required |
+| `/api/notifications` | GET | In-app notifications + unread count | Required |
+| `/api/notifications/:id/read` | POST | Mark one notification read | Required |
+| `/api/notifications/read-all` | POST | Mark all notifications read | Required |
 | `/api/sources` | GET | Regulatory sources | Required |
 | `/api/assistant/chat` | POST | AI assistant chat | Optional |
 | `/api/checklists` | GET/POST | User checklists | Required |
@@ -315,6 +330,7 @@ Tests cover:
 | `/api/tax/estimate` | POST | Illustrative tax estimate | Optional |
 | `/api/saved-investments` | GET/POST/DELETE | Saved investments | Required |
 | `/api/admin/unresolved-checks` | GET | Unresolved cases | Admin |
+| `/api/admin/rule-reports` | GET/PUT | Review user rule reports | Admin |
 | `/api/admin/updates` | GET/POST | Regulatory updates | Admin |
 
 ---
@@ -326,8 +342,9 @@ Restricted to users with `role = "ADMIN"`.
 - Add, edit, and delete eligibility rules
 - Attach official source URLs and record effective dates
 - Mark rules as `VERIFIED`, `PENDING`, `OUTDATED`, or `ILLUSTRATIVE`
-- Review unresolved eligibility cases
-- Publish regulatory updates
+- Review unresolved eligibility cases and rule conflicts
+- Review user-submitted rule reports (resolve or dismiss)
+- Publish regulatory updates (triggers watchlist alerts)
 
 Demo admin: `admin@nrisimplifier.local` / `AdminChangeMe123!`
 

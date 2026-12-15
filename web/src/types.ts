@@ -63,3 +63,71 @@ export interface UserProfile {
   existingBanking: string[];
   completedOnboarding: boolean;
 }
+
+/** A conflict between matched rules that disagree on the outcome. */
+export interface EligibilityConflict {
+  outcome: EligibilityOutcome;
+  ruleIds: string[];
+}
+
+/** Explainability metadata returned with an eligibility check. */
+export interface VerdictDetails {
+  conflicts?: EligibilityConflict[];
+  missingInputs?: string[];
+  rulesConsidered?: number;
+}
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  ruleId?: string | null;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface WatchlistSubscription {
+  id: string;
+  userId: string;
+  country: string;
+  residencyStatus: string;
+  emailAlerts: boolean;
+  createdAt: string;
+}
+
+export interface RuleExplorerEntry {
+  id: string;
+  ruleId: string;
+  categoryId: string;
+  categoryName: string;
+  jurisdiction: string;
+  investorCategory: string;
+  outcome: string;
+  explanation: string;
+  conditionsDetail?: string | null;
+  exceptions?: string | null;
+  accountType?: string | null;
+  documentation?: string | null;
+  repatriation?: string | null;
+  taxConsiderations?: string | null;
+  sourceUrl?: string | null;
+  sourceName?: string | null;
+  lastVerified?: string | null;
+  status: string;
+  version: number;
+}
+
+export interface RuleReport {
+  id: string;
+  ruleId: string;
+  ruleInternalId?: string | null;
+  userId: string;
+  reason: string;
+  details?: string | null;
+  status: string;
+  createdAt: string;
+  resolvedAt?: string | null;
+  resolvedBy?: string | null;
+}

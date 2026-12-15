@@ -83,4 +83,81 @@ describe('eligibility engine', () => {
     const rules = await memory.listEligibilityRules({ isActive: true });
     expect(rules.length).toBeGreaterThan(0);
   });
+
+  describe('explainability', () => {
+    const createdRuleIds: string[] = [];
+    let categoryName = '';
+
+    beforeAll(async () => {
+      const categories = await db.listInvestmentCategories(true);
+      const category = categories[0];
+      categoryName = category.name;
+      const base = {
+        categoryId: category.id,
+        jurisdiction: 'France',
+        investorCategory: 'NRI',
+        conditions: [{ key: 'countryOfResidence', operator: 'eq', value: 'France' }],
+        explanation: 'Explainability test rule',
+        status: 'PUBLISHED',
+        isActive: true,
+        version: 1,
+      };
+      const a = await db.createEligibilityRule({
+        ...base,
+        ruleId: 'EXPL-001',
+        outcome: 'POTENTIALLY_ELIGIBLE',
+      });
+      const b = await db.createEligibilityRule({
+        ...base,
+        ruleId: 'EXPL-002',
+        outcome: 'POTENTIAL_RESTRICTION',
+      });
+      const c = await db.createEligibilityRule({
+        ...base,
+        ruleId: 'EXPL-003',
+        outcome: 'POTENTIALLY_ELIGIBLE',
+        conditions: [
+          { key: 'repatriationPreference', operator: 'eq', value: 'Prefer full repatriation where legally permitted' },
+        ],
+      });
+      createdRuleIds.push(a.id, b.id, c.id);
+    });
+
+    afterAll(async () => {
+      for (const id of createdRuleIds) await db.deleteEligibilityRule(id);
+    });
+
+    it('reports conflicting rule outcomes and flags the verdict unresolved', async () => {
+      const res = await evaluateEligibility({
+        countryOfResidence: 'France',
+        residencyStatus: 'NRI',
+        category: categoryName,
+      });
+      expect(res.overallOutcome).toBe('UNRESOLVED');
+      expect(res.unresolved).toBe(true);
+      expect(res.rulesConsidered).toBe(3);
+      expect(res.conflicts.length).toBe(2);
+      const outcomes = res.conflicts.map((c) => c.outcome).sort();
+      expect(outcomes).toEqual(['POTENTIALLY_ELIGIBLE', 'POTENTIAL_RESTRICTION']);
+    });
+
+    it('reports missing inputs that blocked a rule from being evaluated', async () => {
+      const res = await evaluateEligibility({
+        countryOfResidence: 'France',
+        residencyStatus: 'NRI',
+        category: categoryName,
+      });
+      expect(res.missingInputs).toContain('repatriationPreference');
+    });
+
+    it('no longer reports the input as missing once provided', async () => {
+      const res = await evaluateEligibility({
+        countryOfResidence: 'France',
+        residencyStatus: 'NRI',
+        category: categoryName,
+        repatriationPreference: 'Prefer full repatriation where legally permitted',
+      });
+      expect(res.missingInputs).not.toContain('repatriationPreference');
+    });
+  });
 });

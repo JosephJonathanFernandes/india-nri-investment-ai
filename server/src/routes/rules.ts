@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
 import { validate, apiError } from '../middleware/validation';
-import { requireAuth, requireAdmin, AuthRequest } from '../middleware/auth';
+import { requireAuth, requireAdmin, optionalAuth, AuthRequest } from '../middleware/auth';
+import { auditLog } from '../middleware/audit';
 
 const router = Router();
 
@@ -43,6 +44,109 @@ router.get('/', requireAuth, async (_req, res) => {
   const rules = await db.listEligibilityRules(filter);
   res.json({ rules });
 });
+
+const reportSchema = z.object({
+  reason: z.enum(['OUTDATED', 'INCORRECT', 'SOURCE_UNAVAILABLE', 'OTHER']),
+  details: z.string().max(2000).optional(),
+});
+
+/**
+ * GET /api/rules/explorer
+ *
+ * Public, read-only view of the rules database for transparency: only
+ * published, active rules are exposed, with their sources and verification
+ * dates. Supports search and filters with pagination.
+ */
+router.get('/explorer', optionalAuth, async (req, res) => {
+  const q = req.query as any;
+  const limit = Math.min(parseInt(q.limit ?? '20', 10) || 20, 50);
+  const offset = Math.max(parseInt(q.offset ?? '0', 10) || 0, 0);
+
+  const filter: any = { isActive: true };
+  filter.status = q.status && q.status !== 'ALL' ? q.status : 'PUBLISHED';
+  if (q.categoryId) filter.categoryId = q.categoryId;
+  if (q.jurisdiction) filter.jurisdiction = q.jurisdiction;
+  if (q.investorCategory) filter.investorCategory = q.investorCategory;
+
+  const [allRules, categories] = await Promise.all([
+    db.listEligibilityRules(filter),
+    db.listInvestmentCategories(true),
+  ]);
+  const categoryMap = new Map(categories.map((c: any) => [c.id, c]));
+
+  let rules = allRules.map((r: any) => ({
+    id: r.id,
+    ruleId: r.ruleId,
+    categoryId: r.categoryId,
+    categoryName: categoryMap.get(r.categoryId)?.name ?? 'Unknown category',
+    jurisdiction: r.jurisdiction,
+    investorCategory: r.investorCategory,
+    outcome: r.outcome,
+    explanation: r.explanation,
+    conditionsDetail: r.conditionsDetail,
+    exceptions: r.exceptions,
+    accountType: r.accountType,
+    documentation: r.documentation,
+    repatriation: r.repatriation,
+    taxConsiderations: r.taxConsiderations,
+    sourceUrl: r.sourceUrl,
+    sourceName: r.sourceName,
+    effectiveFrom: r.effectiveFrom,
+    effectiveTo: r.effectiveTo,
+    lastVerified: r.lastVerified,
+    status: r.status,
+    version: r.version,
+  }));
+
+  if (q.q) {
+    const needle = String(q.q).toLowerCase();
+    rules = rules.filter(
+      (r: any) =>
+        r.ruleId.toLowerCase().includes(needle) ||
+        r.explanation.toLowerCase().includes(needle) ||
+        r.jurisdiction.toLowerCase().includes(needle) ||
+        r.categoryName.toLowerCase().includes(needle) ||
+        (r.sourceName ?? '').toLowerCase().includes(needle)
+    );
+  }
+
+  const total = rules.length;
+  const page = rules.slice(offset, offset + limit);
+
+  res.json({
+    rules: page,
+    total,
+    limit,
+    offset,
+    hasMore: offset + page.length < total,
+    categories: categories.map((c: any) => ({ id: c.id, name: c.name, slug: c.slug })),
+  });
+});
+
+/** POST /api/rules/:id/report - flag a rule as outdated or incorrect */
+router.post(
+  '/:id/report',
+  requireAuth,
+  validate(reportSchema),
+  auditLog('RULE_REPORT', 'RuleReport'),
+  async (req: AuthRequest, res) => {
+    const rule = await db.findEligibilityRuleById(req.params.id);
+    if (!rule) {
+      apiError(res, 404, 'not_found', 'Rule not found.');
+      return;
+    }
+    const { reason, details } = req.body as z.infer<typeof reportSchema>;
+    const report = await db.createRuleReport({
+      ruleId: rule.ruleId,
+      ruleInternalId: rule.id,
+      userId: req.user!.userId,
+      reason,
+      details: details ?? null,
+      status: 'OPEN',
+    });
+    res.status(201).json({ report });
+  }
+);
 
 /** GET /api/rules/:id */
 router.get('/:id', requireAuth, async (req, res) => {

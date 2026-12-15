@@ -718,4 +718,235 @@ describe('API Integration', () => {
       }
     });
   });
+
+  describe('Watchlist & Regulatory Alerts', () => {
+    let subscriptionId: string;
+    let adminToken2: string;
+
+    beforeAll(async () => {
+      const { data } = await request('POST', '/api/auth/login', {
+        email: process.env.ADMIN_EMAIL ?? 'admin@nrisimplifier.local',
+        password: process.env.ADMIN_PASSWORD ?? 'AdminChangeMe123!',
+      });
+      adminToken2 = data.accessToken;
+    });
+
+    it('should create a watchlist subscription', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/watchlist',
+        { country: 'United States', residencyStatus: 'NRI', emailAlerts: true },
+        authToken
+      );
+      expect(status).toBe(201);
+      expect(data.subscription.country).toBe('United States');
+      subscriptionId = data.subscription.id;
+    });
+
+    it('should not duplicate an existing subscription', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/watchlist',
+        { country: 'United States', residencyStatus: 'NRI' },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.alreadyExists).toBe(true);
+      expect(data.subscription.id).toBe(subscriptionId);
+    });
+
+    it('should list my subscriptions', async () => {
+      const { status, data } = await request('GET', '/api/watchlist', undefined, authToken);
+      expect(status).toBe(200);
+      expect(data.subscriptions.length).toBe(1);
+    });
+
+    it('should create a notification when a matching rule is published', async () => {
+      const cats = await request('GET', '/api/investments/categories');
+      const categoryId = cats.data.categories[0].id;
+
+      const created = await request(
+        'POST',
+        '/api/rules',
+        {
+          ruleId: 'ALERT-TEST-001',
+          categoryId,
+          jurisdiction: 'United States',
+          investorCategory: 'NRI',
+          conditions: [
+            { key: 'countryOfResidence', operator: 'eq', value: 'United States' },
+          ],
+          outcome: 'POTENTIALLY_ELIGIBLE',
+          explanation: 'Alert fan-out test rule',
+          status: 'DRAFT',
+        },
+        adminToken2
+      );
+      expect(created.status).toBe(201);
+
+      const published = await request(
+        'POST',
+        `/api/admin/rules/${created.data.rule.id}/publish`,
+        undefined,
+        adminToken2
+      );
+      expect(published.status).toBe(200);
+
+      const notif = await request('GET', '/api/notifications', undefined, authToken);
+      expect(notif.status).toBe(200);
+      expect(
+        notif.data.notifications.some((n: any) => n.ruleId === 'ALERT-TEST-001')
+      ).toBe(true);
+      expect(notif.data.unreadCount).toBeGreaterThan(0);
+
+      // Cleanup: archive the test rule so it stops affecting later checks.
+      await request(
+        'POST',
+        `/api/admin/rules/${created.data.rule.id}/archive`,
+        undefined,
+        adminToken2
+      );
+    });
+
+    it('should mark a notification as read', async () => {
+      const list = await request('GET', '/api/notifications', undefined, authToken);
+      const target = list.data.notifications[0];
+      const { status, data } = await request(
+        'POST',
+        `/api/notifications/${target.id}/read`,
+        undefined,
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.notification.readAt).toBeDefined();
+    });
+
+    it('should mark all notifications as read', async () => {
+      const { status } = await request('POST', '/api/notifications/read-all', undefined, authToken);
+      expect(status).toBe(200);
+      const list = await request('GET', '/api/notifications', undefined, authToken);
+      expect(list.data.unreadCount).toBe(0);
+    });
+
+    it('should delete a subscription', async () => {
+      const { status } = await request(
+        'DELETE',
+        `/api/watchlist/${subscriptionId}`,
+        undefined,
+        authToken
+      );
+      expect(status).toBe(200);
+      const list = await request('GET', '/api/watchlist', undefined, authToken);
+      expect(list.data.subscriptions.length).toBe(0);
+    });
+  });
+
+  describe('What-if Simulator', () => {
+    it('should compare scenarios side by side', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/eligibility/simulate',
+        {
+          category: 'Indian Mutual Funds',
+          scenarios: [
+            { label: 'US NRI', countryOfResidence: 'United States', residencyStatus: 'NRI' },
+            { label: 'Canada NRI', countryOfResidence: 'Canada', residencyStatus: 'NRI' },
+            { label: 'UAE NRI', countryOfResidence: 'United Arab Emirates', residencyStatus: 'NRI' },
+          ],
+        },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.scenarios.length).toBe(3);
+      for (const scenario of data.scenarios) {
+        expect(scenario.overallOutcome).toBeDefined();
+        expect(Array.isArray(scenario.results)).toBe(true);
+        expect(scenario.rulesConsidered).toBeGreaterThanOrEqual(0);
+      }
+    });
+
+    it('should reject a scenario without a category', async () => {
+      const { status, data } = await request('POST', '/api/eligibility/simulate', {
+        scenarios: [{ countryOfResidence: 'United States', residencyStatus: 'NRI' }],
+      });
+      expect(status).toBe(400);
+      expect(data.error).toBe('category_required');
+    });
+  });
+
+  describe('Rule Explorer & Reports', () => {
+    it('should list published rules publicly', async () => {
+      const { status, data } = await request('GET', '/api/rules/explorer');
+      expect(status).toBe(200);
+      expect(data.rules.length).toBeGreaterThan(0);
+      expect(data.total).toBeGreaterThan(0);
+      expect(data.categories.length).toBeGreaterThan(0);
+    });
+
+    it('should filter by jurisdiction', async () => {
+      const { status, data } = await request(
+        'GET',
+        '/api/rules/explorer?jurisdiction=United%20States&limit=50'
+      );
+      expect(status).toBe(200);
+      expect(data.rules.length).toBeGreaterThan(0);
+      expect(data.rules.every((r: any) => r.jurisdiction === 'United States')).toBe(true);
+    });
+
+    it('should paginate results', async () => {
+      const first = await request('GET', '/api/rules/explorer?limit=2&offset=0');
+      const second = await request('GET', '/api/rules/explorer?limit=2&offset=2');
+      expect(first.data.rules.length).toBe(2);
+      expect(second.data.rules.length).toBeGreaterThan(0);
+      expect(second.data.rules[0].id).not.toBe(first.data.rules[0].id);
+    });
+
+    it('should require auth to report a rule', async () => {
+      const list = await request('GET', '/api/rules/explorer?limit=1');
+      const ruleId = list.data.rules[0].id;
+      const { status } = await request('POST', `/api/rules/${ruleId}/report`, {
+        reason: 'OUTDATED',
+      });
+      expect(status).toBe(401);
+    });
+
+    it('should record a rule report and expose it to admins', async () => {
+      const list = await request('GET', '/api/rules/explorer?limit=1');
+      const rule = list.data.rules[0];
+
+      const { status, data } = await request(
+        'POST',
+        `/api/rules/${rule.id}/report`,
+        { reason: 'OUTDATED', details: 'Source looks stale' },
+        authToken
+      );
+      expect(status).toBe(201);
+      expect(data.report.ruleId).toBe(rule.ruleId);
+      expect(data.report.status).toBe('OPEN');
+
+      const adminLogin = await request('POST', '/api/auth/login', {
+        email: process.env.ADMIN_EMAIL ?? 'admin@nrisimplifier.local',
+        password: process.env.ADMIN_PASSWORD ?? 'AdminChangeMe123!',
+      });
+      const adminTok = adminLogin.data.accessToken;
+
+      const reports = await request(
+        'GET',
+        '/api/admin/rule-reports?status=OPEN',
+        undefined,
+        adminTok
+      );
+      expect(reports.status).toBe(200);
+      expect(reports.data.reports.some((r: any) => r.id === data.report.id)).toBe(true);
+
+      const resolved = await request(
+        'PUT',
+        `/api/admin/rule-reports/${data.report.id}`,
+        { status: 'RESOLVED' },
+        adminTok
+      );
+      expect(resolved.status).toBe(200);
+      expect(resolved.data.report.status).toBe('RESOLVED');
+    });
+  });
 });

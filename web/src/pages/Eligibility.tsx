@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Shield, ShieldAlert, Clock, Info, AlertTriangle, Download } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
+import { VerdictExplainer } from '@/components/eligibility/VerdictExplainer';
 import { type EligibilityOutcome } from '@/types';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -361,6 +362,7 @@ export default function Eligibility() {
                 </div>
               </CardHeader>
               <CardContent className="p-5 pt-0">
+                <VerdictExplainer result={result} />
                 {result.results.length === 0 ? (
                   <div className="text-center py-10">
                     <div className="w-12 h-12 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center mx-auto mb-3 text-gray-400">

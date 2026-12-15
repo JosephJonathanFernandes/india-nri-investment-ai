@@ -19,6 +19,8 @@ import checklistRoutes from './routes/checklist';
 import taxRoutes from './routes/tax';
 import savedRoutes from './routes/savedInvestments';
 import adminRoutes from './routes/admin';
+import watchlistRoutes from './routes/watchlist';
+import notificationRoutes from './routes/notifications';
 import { validateCsrfToken } from './middleware/csrf';
 import { rateLimitMiddleware } from './middleware/rateLimit';
 import { openapiSpec } from './openapi';
@@ -252,6 +254,8 @@ app.use('/api/checklists', checklistRoutes);
 app.use('/api/tax', taxRoutes);
 app.use('/api/saved-investments', savedRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/watchlist', watchlistRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // ---------------------------------------------------------------------------
 // Sentry error handler (must be before other error handlers)

@@ -51,6 +51,26 @@ export interface MatchedRule {
   matchReasons: string[];
 }
 
+/** A group of matched rules that disagree on the outcome for the same input. */
+export interface EligibilityConflict {
+  outcome: EligibilityOutcome;
+  ruleIds: string[];
+}
+
+/** Result of evaluating the rules engine for one input. */
+export interface EligibilityEvaluation {
+  overallOutcome: EligibilityOutcome;
+  summary: string;
+  rules: MatchedRule[];
+  unresolved: boolean;
+  /** Conflicting outcome groups (populated only when rules disagree). */
+  conflicts: EligibilityConflict[];
+  /** Input fields that would have allowed more rules to be evaluated. */
+  missingInputs: string[];
+  /** Number of candidate rules considered for this input. */
+  rulesConsidered: number;
+}
+
 /**
  * Normalize a raw stored outcome into one of our public outcome categories.
  */
@@ -65,14 +85,20 @@ function normalizeOutcome(raw: string): EligibilityOutcome {
 
 /**
  * Check whether a single condition clause is satisfied by the input.
+ * Also reports when the clause could not be evaluated because the user
+ * did not supply the relevant input, so we can prompt for it.
  */
-function conditionMet(condition: any, input: EligibilityInput): { met: boolean; reason: string } {
+function conditionMet(
+  condition: any,
+  input: EligibilityInput
+): { met: boolean; reason: string; missing?: string } {
   const key = String(condition.key ?? condition.field ?? '');
   const op = String(condition.operator ?? 'eq');
   const value = condition.value;
   const negated = condition.not === true;
 
   let met = false;
+  let missing: string | undefined;
   let reason = `${key} ${op} ${JSON.stringify(value)}`;
 
   switch (key) {
@@ -92,12 +118,14 @@ function conditionMet(condition: any, input: EligibilityInput): { met: boolean; 
       reason = `investment category is "${input.category}"`;
       break;
     case 'repatriationPreference':
+      if (!input.repatriationPreference) missing = 'repatriationPreference';
       met = matchList(input.repatriationPreference ?? '', value, op);
       reason = `repatriation preference is "${input.repatriationPreference ?? 'unspecified'}"`;
       break;
     case 'investmentAmount': {
       const amt = parseAmount(input.investmentAmount);
       const val = parseAmount(value);
+      if (amt === null) missing = 'investmentAmount';
       if (amt === null || val === null) {
         met = false;
         reason = 'investment amount could not be compared';
@@ -112,6 +140,7 @@ function conditionMet(condition: any, input: EligibilityInput): { met: boolean; 
     case 'existingBanking': {
       const banking = input.existingBanking ?? [];
       const required = Array.isArray(value) ? value : [value];
+      if (banking.length === 0) missing = 'existingBanking';
       met = required.some((v: any) => banking.includes(String(v)));
       reason = `existing banking includes ${JSON.stringify(required)}`;
       break;
@@ -124,6 +153,7 @@ function conditionMet(condition: any, input: EligibilityInput): { met: boolean; 
       break;
     }
     case 'repatriationAllowed':
+      if (!input.repatriationPreference) missing = 'repatriationPreference';
       met = Boolean(value) === (input.repatriationPreference ? true : false);
       reason = `repatriation preference stated`;
       break;
@@ -131,6 +161,7 @@ function conditionMet(condition: any, input: EligibilityInput): { met: boolean; 
     case 'maxHoldingPeriod':
       // No holding period in input; treat as not determinable.
       met = false;
+      missing = 'holdingPeriod';
       reason = 'holding period not provided';
       break;
     default:
@@ -141,7 +172,7 @@ function conditionMet(condition: any, input: EligibilityInput): { met: boolean; 
   }
 
   if (negated) met = !met;
-  return { met, reason };
+  return { met, reason, missing };
 }
 
 function matchList(inputValue: string, conditionValue: any, op: string): boolean {
@@ -191,13 +222,10 @@ function formatAmount(n: number): string {
 
 /**
  * Evaluate rules for an input. Returns matched rules and an overall outcome.
+ * Also reports conflicts between matched rules and which inputs were missing,
+ * so the UI can explain the verdict and ask for the right additional details.
  */
-export async function evaluateEligibility(input: EligibilityInput): Promise<{
-  overallOutcome: EligibilityOutcome;
-  summary: string;
-  rules: MatchedRule[];
-  unresolved: boolean;
-}> {
+export async function evaluateEligibility(input: EligibilityInput): Promise<EligibilityEvaluation> {
   const categories = await db.listInvestmentCategories(true);
   let category = categories.find(
     (c: StoreInvestmentCategory) =>
@@ -238,6 +266,7 @@ export async function evaluateEligibility(input: EligibilityInput): Promise<{
   });
 
   const matched: MatchedRule[] = [];
+  const missingInputs = new Set<string>();
 
   for (const rule of relevant) {
     const conditions: any[] = Array.isArray(rule.conditions) ? rule.conditions : [rule.conditions];
@@ -252,6 +281,7 @@ export async function evaluateEligibility(input: EligibilityInput): Promise<{
     } else {
       for (const cond of conditions) {
         const r = conditionMet(cond, input);
+        if (r.missing) missingInputs.add(r.missing);
         matchReasons.push(`${r.met ? 'MATCH' : 'NO-MATCH'}: ${r.reason}`);
         if (r.met) anyMet = true;
         else allMet = false;
@@ -286,11 +316,26 @@ export async function evaluateEligibility(input: EligibilityInput): Promise<{
   }
 
   const overall = computeOverallOutcome(matched);
+
+  // Group matched rules by outcome so conflicts are explicit and traceable.
+  const byOutcome = new Map<EligibilityOutcome, string[]>();
+  for (const r of matched) {
+    if (!byOutcome.has(r.outcome)) byOutcome.set(r.outcome, []);
+    byOutcome.get(r.outcome)!.push(r.ruleId);
+  }
+  const conflicts: EligibilityConflict[] =
+    byOutcome.size > 1
+      ? [...byOutcome.entries()].map(([outcome, ruleIds]) => ({ outcome, ruleIds }))
+      : [];
+
   return {
     overallOutcome: overall.outcome,
     summary: overall.summary,
     rules: matched,
     unresolved: overall.unresolved,
+    conflicts,
+    missingInputs: [...missingInputs],
+    rulesConsidered: relevant.length,
   };
 }
 

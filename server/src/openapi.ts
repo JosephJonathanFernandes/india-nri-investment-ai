@@ -531,5 +531,141 @@ export const openapiSpec = {
         security: [{ bearerAuth: [] }],
       },
     },
+    '/api/eligibility/simulate': {
+      post: {
+        tags: ['Eligibility'],
+        summary: 'Compare up to five hypothetical profiles with the deterministic engine',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  category: { type: 'string' },
+                  scenarios: {
+                    type: 'array',
+                    maxItems: 5,
+                    items: {
+                      type: 'object',
+                      properties: {
+                        label: { type: 'string' },
+                        countryOfResidence: { type: 'string' },
+                        residencyStatus: { type: 'string' },
+                        category: { type: 'string' },
+                        repatriationPreference: { type: 'string' },
+                        investmentAmount: { type: 'string' },
+                        existingBanking: { type: 'array', items: { type: 'string' } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Per-scenario outcomes, rule chain, conflicts, missing inputs' },
+          400: { $ref: '#/components/schemas/ErrorResponse' },
+        },
+      },
+    },
+    '/api/rules/explorer': {
+      get: {
+        tags: ['Rules'],
+        summary: 'Public published-rule browser (search, filters, pagination)',
+        parameters: [
+          { name: 'q', in: 'query', schema: { type: 'string' } },
+          { name: 'jurisdiction', in: 'query', schema: { type: 'string' } },
+          { name: 'categoryId', in: 'query', schema: { type: 'string' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', maximum: 50 } },
+          { name: 'offset', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: {
+          200: { description: 'Paginated published rules with category metadata' },
+        },
+      },
+    },
+    '/api/rules/{id}/report': {
+      post: {
+        tags: ['Rules'],
+        summary: 'Flag a rule as outdated or incorrect',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['reason'],
+                properties: {
+                  reason: {
+                    type: 'string',
+                    enum: ['OUTDATED', 'INCORRECT', 'SOURCE_UNAVAILABLE', 'OTHER'],
+                  },
+                  details: { type: 'string', maxLength: 2000 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Report queued for admin review' },
+          401: { $ref: '#/components/schemas/ErrorResponse' },
+          404: { $ref: '#/components/schemas/ErrorResponse' },
+        },
+      },
+    },
+    '/api/watchlist': {
+      get: {
+        tags: ['Watchlist'],
+        summary: 'List my regulatory-alert subscriptions',
+        security: [{ bearerAuth: [] }],
+      },
+      post: {
+        tags: ['Watchlist'],
+        summary: 'Follow a country + residency profile for rule-change alerts',
+        security: [{ bearerAuth: [] }],
+      },
+      delete: {
+        tags: ['Watchlist'],
+        summary: 'Remove a subscription (path: /api/watchlist/{id})',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/notifications': {
+      get: {
+        tags: ['Notifications'],
+        summary: 'List my notifications and unread count',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/notifications/{id}/read': {
+      post: {
+        tags: ['Notifications'],
+        summary: 'Mark one notification as read',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/notifications/read-all': {
+      post: {
+        tags: ['Notifications'],
+        summary: 'Mark all notifications as read',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/admin/rule-reports': {
+      get: {
+        tags: ['Admin'],
+        summary: 'List user-submitted rule reports',
+        security: [{ bearerAuth: [] }],
+      },
+      put: {
+        tags: ['Admin'],
+        summary: 'Resolve or dismiss a report (path: /api/admin/rule-reports/{id})',
+        security: [{ bearerAuth: [] }],
+      },
+    },
   },
 };

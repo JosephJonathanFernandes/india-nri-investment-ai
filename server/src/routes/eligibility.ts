@@ -22,6 +22,21 @@ const checkSchema = z.object({
   repatriationPreference: z.string().optional(),
 });
 
+const simulateScenarioSchema = z.object({
+  label: z.string().max(80).optional(),
+  countryOfResidence: z.string().min(1, 'Country of residence is required'),
+  residencyStatus: z.string().min(1, 'Residency status is required'),
+  category: z.string().min(1).optional(),
+  repatriationPreference: z.string().optional(),
+  investmentAmount: z.string().optional(),
+  existingBanking: z.array(z.string()).optional(),
+});
+
+const simulateSchema = z.object({
+  category: z.string().min(1).optional(),
+  scenarios: z.array(simulateScenarioSchema).min(1).max(5),
+});
+
 /** POST /api/eligibility/check */
 router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthRequest, res) => {
   const profile = await (req.user ? db.findUserProfileByUserId(req.user.userId) : null);
@@ -102,6 +117,9 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
     overallLabel: OUTCOME_LABELS[result.overallOutcome] ?? result.overallOutcome,
     unresolved: result.unresolved,
     summary: result.summary,
+    conflicts: result.conflicts,
+    missingInputs: result.missingInputs,
+    rulesConsidered: result.rulesConsidered,
     results: result.rules.map((r) => ({
       ruleId: r.ruleId,
       category: r.category,
@@ -125,6 +143,75 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
       matchReasons: r.matchReasons,
     })),
   });
+});
+
+/**
+ * POST /api/eligibility/simulate
+ *
+ * Runs the same deterministic rules engine for up to five hypothetical
+ * profiles side by side ("what if I moved to the UAE?", "NRI vs OCI?").
+ * Nothing is persisted: this is a comparison sandbox.
+ */
+router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res) => {
+  const { category, scenarios } = req.body as z.infer<typeof simulateSchema>;
+
+  const evaluated = [];
+  for (const scenario of scenarios) {
+    const scenarioCategory = scenario.category ?? category;
+    if (!scenarioCategory) {
+      apiError(
+        res,
+        400,
+        'category_required',
+        'Provide an investment category for the request or for every scenario.'
+      );
+      return;
+    }
+
+    const input: EligibilityInput = {
+      countryOfResidence: scenario.countryOfResidence,
+      residencyStatus: scenario.residencyStatus,
+      category: scenarioCategory,
+      investmentAmount: scenario.investmentAmount,
+      repatriationPreference: scenario.repatriationPreference,
+      existingBanking: scenario.existingBanking ?? [],
+    };
+
+    const result = await evaluateEligibility(input);
+    evaluated.push({
+      label: scenario.label ?? `${scenario.countryOfResidence} · ${scenario.residencyStatus}`,
+      input: {
+        countryOfResidence: input.countryOfResidence,
+        residencyStatus: input.residencyStatus,
+        category: input.category,
+        repatriationPreference: input.repatriationPreference ?? null,
+        investmentAmount: input.investmentAmount ?? null,
+        existingBanking: input.existingBanking ?? [],
+      },
+      overallOutcome: result.overallOutcome,
+      overallLabel: OUTCOME_LABELS[result.overallOutcome] ?? result.overallOutcome,
+      unresolved: result.unresolved,
+      summary: result.summary,
+      conflicts: result.conflicts,
+      missingInputs: result.missingInputs,
+      rulesConsidered: result.rulesConsidered,
+      results: result.rules.map((r) => ({
+        ruleId: r.ruleId,
+        category: r.category,
+        outcome: r.outcome,
+        label: OUTCOME_LABELS[r.outcome] ?? r.outcome,
+        explanation: r.explanation,
+        sourceUrl: r.sourceUrl,
+        sourceName: r.sourceName,
+        lastVerified: r.lastVerified,
+        version: r.version,
+        isIllustrative: r.isIllustrative,
+        matchReasons: r.matchReasons,
+      })),
+    });
+  }
+
+  res.json({ scenarios: evaluated, evaluatedAt: new Date().toISOString() });
 });
 
 /** GET /api/eligibility/history */

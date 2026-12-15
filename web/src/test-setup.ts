@@ -11,3 +11,15 @@ Object.defineProperty(window, 'matchMedia', {
     removeListener: vi.fn(),
   })),
 });
+
+// Recharts' ResponsiveContainer needs ResizeObserver, which jsdom lacks.
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Object.defineProperty(window, 'ResizeObserver', {
+  writable: true,
+  value: ResizeObserverMock,
+});
+(globalThis as any).ResizeObserver = ResizeObserverMock;

@@ -22,6 +22,9 @@ model User {
   checklists        Checklist[]
   savedInvestments  SavedInvestment[]
   chatConversations ChatConversation[]
+  watchlistSubscriptions WatchlistSubscription[]
+  notifications     Notification[]
+  ruleReports       RuleReport[]
 }
 
 model UserProfile {
@@ -256,4 +259,50 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([userId])
   @@index([createdAt])
+}
+
+model WatchlistSubscription {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country         String
+  residencyStatus String
+  emailAlerts     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  @@unique([userId, country, residencyStatus])
+  @@index([country, residencyStatus])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  ruleId    String?
+  metadata  Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+}
+
+model RuleReport {
+  id             String   @id @default(uuid())
+  ruleId         String
+  ruleInternalId String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason         String
+  details        String?
+  status         String   @default("OPEN")
+  createdAt      DateTime @default(now())
+  resolvedAt     DateTime?
+  resolvedBy     String?
+
+  @@index([status])
+  @@index([ruleId])
 }

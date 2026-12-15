@@ -19,6 +19,9 @@ import Privacy from '@/pages/Privacy';
 import Disclaimer from '@/pages/Disclaimer';
 import Contact from '@/pages/Contact';
 import AdminPanel from '@/pages/Admin';
+import Simulator from '@/pages/Simulator';
+import RuleExplorer from '@/pages/RuleExplorer';
+import Alerts from '@/pages/Alerts';
 import { Navbar } from '@/components/layout/Navbar';
 
 const Protected = ({ children }: { children: React.ReactNode }) => {
@@ -41,6 +44,9 @@ export default function App() {
             <Route path="/eligibility" element={<Eligibility />} />
             <Route path="/eligibility/history" element={<EligibilityHistory />} />
             <Route path="/eligibility/history/:id" element={<EligibilityHistory />} />
+            <Route path="/simulator" element={<Simulator />} />
+            <Route path="/rules" element={<RuleExplorer />} />
+            <Route path="/alerts" element={<Alerts />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/checklist" element={<Checklist />} />
             <Route path="/comparison" element={<Comparison />} />

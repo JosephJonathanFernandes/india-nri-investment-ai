@@ -22,6 +22,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { ThemeToggle } from './ThemeToggle';
+import { NotificationBell } from './NotificationBell';
 
 const mobileLinks = [
   { name: 'Dashboard', href: '/dashboard', icon: Scale },
@@ -30,6 +31,12 @@ const mobileLinks = [
   { name: 'Checklist', href: '/checklist', icon: Activity },
   { name: 'Comparison', href: '/comparison', icon: BarChart3 },
   { name: 'Settings', href: '/settings', icon: User },
+];
+
+const secondaryLinks = [
+  { name: 'Scenario Simulator', href: '/simulator' },
+  { name: 'Rule Explorer', href: '/rules' },
+  { name: 'Regulatory Alerts', href: '/alerts' },
 ];
 
 export function Navbar() {
@@ -71,6 +78,12 @@ export function Navbar() {
                 >
                   Eligibility
                 </Link>
+                <Link
+                  to="/rules"
+                  className="text-sm font-medium text-navy-900 hover:text-emerald-600 dark:text-white dark:hover:text-emerald-400 transition-colors"
+                >
+                  Rule Explorer
+                </Link>
                 <Button onClick={() => navigate('/login')} variant="navy" size="sm">
                   Sign in
                 </Button>
@@ -100,6 +113,12 @@ export function Navbar() {
                     <ChevronDown className="w-3 h-3 ml-1" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-48">
+                    {secondaryLinks.map((l) => (
+                      <DropdownMenuItem key={l.href} onClick={() => navigate(l.href)}>
+                        {l.name}
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate('/settings')}>
                       Profile & Settings
                     </DropdownMenuItem>
@@ -107,6 +126,7 @@ export function Navbar() {
                     <DropdownMenuItem onClick={logout}>Sign out</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                <NotificationBell />
               </>
             )}
           </div>
@@ -153,6 +173,25 @@ export function Navbar() {
                 </Link>
               );
             })}
+            {isAuthenticated && (
+              <>
+                <div className="pt-4 mt-2 border-t border-gray-100 dark:border-white/10">
+                  <p className="px-3 pb-2 text-[11px] uppercase tracking-wider text-gray-400">
+                    Tools
+                  </p>
+                  {secondaryLinks.map((l) => (
+                    <Link
+                      key={l.href}
+                      to={l.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-navy-900 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/10"
+                    >
+                      {l.name}
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
           </nav>
           <div className="border-t border-gray-200 dark:border-white/10 p-6">
             {isAuthenticated ? (
