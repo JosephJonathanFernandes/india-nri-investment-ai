@@ -6,9 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { AlertCircle, Mail, Lock, ArrowRight, ShieldCheck, KeyRound } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function Login() {
   const { login, verifyMfa, isLoading } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState({ email: '', password: '' });
@@ -65,10 +67,8 @@ export default function Login() {
               </div>
               NRI Investment Simplifier
             </Link>
-            <h2 className="text-2xl font-bold text-navy-900 dark:text-white">Welcome back</h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              Sign in to access your dashboard and eligibility checks.
-            </p>
+            <h2 className="text-2xl font-bold text-navy-900 dark:text-white">{t('login.welcome')}</h2>
+            <p className="text-gray-600 dark:text-gray-400">{t('login.subtitle')}</p>
           </div>
 
           {error && (
@@ -80,8 +80,8 @@ export default function Login() {
 
           <Card className="p-6">
             <CardHeader>
-              <CardTitle>Sign in</CardTitle>
-              <CardDescription>Enter your email and password to continue.</CardDescription>
+              <CardTitle>{t('login.title')}</CardTitle>
+              <CardDescription>{t('login.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               {mfaToken ? (
@@ -89,13 +89,12 @@ export default function Login() {
                   <div className="flex items-start gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/30">
                     <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
                     <p className="text-sm text-emerald-800 dark:text-emerald-200">
-                      Password accepted. Enter the 6-digit code from your authenticator app
-                      {useRecovery ? ' or a one-time recovery code' : ''} to finish signing in.
+                      {t('login.mfaAccepted')}
                     </p>
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      {useRecovery ? 'Recovery code' : 'Verification code'}
+                      {useRecovery ? t('login.mfaRecovery') : t('login.mfaCode')}
                     </label>
                     <div className="relative">
                       <KeyRound className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
@@ -117,12 +116,10 @@ export default function Login() {
                     }}
                     className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline"
                   >
-                    {useRecovery
-                      ? 'Use authenticator code instead'
-                      : 'Use a recovery code instead'}
+                    {useRecovery ? t('login.useCode') : t('login.useRecovery')}
                   </button>
                   <Button type="submit" variant="emerald" className="w-full" disabled={verifying || !code.trim()}>
-                    {verifying ? 'Verifying...' : 'Verify & sign in'}
+                    {verifying ? t('login.verifying') : t('login.verifySignIn')}
                   </Button>
                   <button
                     type="button"
@@ -133,14 +130,14 @@ export default function Login() {
                     }}
                     className="w-full text-sm text-gray-500 dark:text-gray-400 hover:underline"
                   >
-                    Back to sign in
+                    {t('login.back')}
                   </button>
                 </form>
               ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-navy-900 dark:text-white">
-                    Email address
+                    {t('login.email')}
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
@@ -154,7 +151,7 @@ export default function Login() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-navy-900 dark:text-white">
-                    Password
+                    {t('login.password')}
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
@@ -173,17 +170,17 @@ export default function Login() {
                       type="checkbox"
                       className="rounded border-gray-300 text-navy-900 focus:ring-navy-900"
                     />{' '}
-                    Remember me
+                    {t('login.remember')}
                   </label>
                   <Link
                     to="/forgot-password"
                     className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline"
                   >
-                    Forgot password?
+                    {t('login.forgot')}
                   </Link>
                 </div>
                 <Button type="submit" variant="emerald" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Signing in...' : 'Sign in'}
+                  {isLoading ? t('login.signingIn') : t('login.title')}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </form>
@@ -192,19 +189,19 @@ export default function Login() {
           </Card>
 
           <p className="text-center mt-6 text-sm text-gray-600 dark:text-gray-400">
-            Don't have an account?{' '}
+            {t('login.noAccount')}{' '}
             <Link
               to="/register"
               className="text-emerald-600 dark:text-emerald-400 font-medium hover:underline"
             >
-              Create one
+              {t('login.createOne')}
             </Link>
           </p>
         </div>
       </div>
       <footer className="mt-auto border-t border-gray-200 dark:border-white/10 bg-white dark:bg-navy-900 py-6">
         <div className="container mx-auto px-4 text-center text-xs text-gray-500 dark:text-gray-400">
-          Educational guidance only — not professional legal, tax, or investment advice.
+          {t('footer.tagline')}
         </div>
       </footer>
     </div>

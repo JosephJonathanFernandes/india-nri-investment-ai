@@ -23,34 +23,41 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ThemeToggle } from './ThemeToggle';
 import { NotificationBell } from './NotificationBell';
+import { LanguageToggle } from './LanguageToggle';
+import { useLanguage } from '@/context/LanguageContext';
+import type { TranslationKey } from '@/lib/i18n';
 
-const mobileLinks = [
-  { name: 'Dashboard', href: '/dashboard', icon: Scale },
-  { name: 'Eligibility Check', href: '/eligibility', icon: Shield },
-  { name: 'Assistant', href: '/assistant', icon: Sparkles },
-  { name: 'Checklist', href: '/checklist', icon: Activity },
-  { name: 'Comparison', href: '/comparison', icon: BarChart3 },
-  { name: 'Settings', href: '/settings', icon: User },
+const PRIMARY_LINKS: Array<{ key: TranslationKey; href: string; icon: any }> = [
+  { key: 'nav.dashboard', href: '/dashboard', icon: Scale },
+  { key: 'nav.eligibilityCheck', href: '/eligibility', icon: Shield },
+  { key: 'nav.assistant', href: '/assistant', icon: Sparkles },
+  { key: 'nav.checklist', href: '/checklist', icon: Activity },
+  { key: 'nav.comparison', href: '/comparison', icon: BarChart3 },
+  { key: 'nav.settings', href: '/settings', icon: User },
 ];
 
-const secondaryLinks = [
-  { name: 'Scenario Simulator', href: '/simulator' },
-  { name: 'Rule Explorer', href: '/rules' },
-  { name: 'Regulatory Alerts', href: '/alerts' },
-  { name: 'Compliance Calendar', href: '/calendar' },
-  { name: 'Capital Gains Report', href: '/capital-gains' },
-  { name: 'Portfolio Tracker', href: '/portfolio' },
-  { name: 'Goal Planner', href: '/goals' },
-  { name: 'Family Profiles', href: '/family' },
-  { name: 'Document Vault', href: '/vault' },
-  { name: 'Advisor Workspace', href: '/advisor' },
+const SECONDARY_LINKS: Array<{ key: TranslationKey; href: string }> = [
+  { key: 'nav.scenarioSimulator', href: '/simulator' },
+  { key: 'nav.ruleExplorer', href: '/rules' },
+  { key: 'nav.regulatoryAlerts', href: '/alerts' },
+  { key: 'nav.complianceCalendar', href: '/calendar' },
+  { key: 'nav.capitalGainsReport', href: '/capital-gains' },
+  { key: 'nav.portfolioTracker', href: '/portfolio' },
+  { key: 'nav.goalPlanner', href: '/goals' },
+  { key: 'nav.familyProfiles', href: '/family' },
+  { key: 'nav.documentVault', href: '/vault' },
+  { key: 'nav.advisorWorkspace', href: '/advisor' },
 ];
 
 export function Navbar() {
   const { user, logout, isAuthenticated, isLoading } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const mobileLinks = PRIMARY_LINKS.map((l) => ({ ...l, name: t(l.key) }));
+  const secondaryLinks = SECONDARY_LINKS.map((l) => ({ ...l, name: t(l.key) }));
 
   const isActive = (href: string) =>
     location.pathname === href || location.pathname.startsWith(href + '/');
@@ -77,22 +84,22 @@ export function Navbar() {
                   to="/investments"
                   className="text-sm font-medium text-navy-900 hover:text-emerald-600 dark:text-white dark:hover:text-emerald-400 transition-colors"
                 >
-                  Investments
+                  {t('nav.investments')}
                 </Link>
                 <Link
                   to="/eligibility"
                   className="text-sm font-medium text-navy-900 hover:text-emerald-600 dark:text-white dark:hover:text-emerald-400 transition-colors"
                 >
-                  Eligibility
+                  {t('nav.eligibility')}
                 </Link>
                 <Link
                   to="/rules"
                   className="text-sm font-medium text-navy-900 hover:text-emerald-600 dark:text-white dark:hover:text-emerald-400 transition-colors"
                 >
-                  Rule Explorer
+                  {t('nav.ruleExplorer')}
                 </Link>
                 <Button onClick={() => navigate('/login')} variant="navy" size="sm">
-                  Sign in
+                  {t('nav.signIn')}
                 </Button>
               </>
             ) : (
@@ -127,10 +134,10 @@ export function Navbar() {
                     ))}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate('/settings')}>
-                      Profile & Settings
+                      {t('nav.profileSettings')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={logout}>Sign out</DropdownMenuItem>
+                    <DropdownMenuItem onClick={logout}>{t('nav.signOut')}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <NotificationBell />
@@ -138,7 +145,10 @@ export function Navbar() {
             )}
           </div>
 
-          <ThemeToggle />
+          <div className="flex items-center">
+            <LanguageToggle />
+            <ThemeToggle />
+          </div>
           <button className="md:hidden" onClick={() => setMobileOpen((o) => !o)}>
             <Menu className="w-6 h-6 text-navy-900 dark:text-white" />
           </button>
@@ -184,7 +194,7 @@ export function Navbar() {
               <>
                 <div className="pt-4 mt-2 border-t border-gray-100 dark:border-white/10">
                   <p className="px-3 pb-2 text-[11px] uppercase tracking-wider text-gray-400">
-                    Tools
+                    {t('nav.tools')}
                   </p>
                   {secondaryLinks.map((l) => (
                     <Link
@@ -212,7 +222,7 @@ export function Navbar() {
                     logout();
                   }}
                 >
-                  Sign out
+                  {t('nav.signOut')}
                 </button>
               </div>
             ) : (
@@ -224,7 +234,7 @@ export function Navbar() {
                     navigate('/login');
                   }}
                 >
-                  Sign in
+                  {t('nav.signIn')}
                 </button>
                 <button
                   className="w-full btn-outline"
@@ -233,7 +243,7 @@ export function Navbar() {
                     navigate('/register');
                   }}
                 >
-                  Create account
+                  {t('nav.createAccount')}
                 </button>
               </div>
             )}
@@ -245,6 +255,7 @@ export function Navbar() {
 }
 
 export function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="border-t border-gray-200 dark:border-white/10 bg-white dark:bg-navy-900">
       <div className="container mx-auto px-4 py-10 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground dark:text-gray-400">
@@ -261,24 +272,22 @@ export function Footer() {
             to="/privacy"
             className="hover:text-navy-900 dark:hover:text-white transition-colors"
           >
-            Privacy Policy
+            {t('footer.privacy')}
           </Link>
           <Link
             to="/disclaimer"
             className="hover:text-navy-900 dark:hover:text-white transition-colors"
           >
-            Disclaimer
+            {t('footer.disclaimer')}
           </Link>
           <Link
             to="/contact"
             className="hover:text-navy-900 dark:hover:text-white transition-colors"
           >
-            Contact
+            {t('footer.contact')}
           </Link>
         </div>
-        <p className="text-xs">
-          Educational guidance only — not professional legal, tax, or investment advice.
-        </p>
+        <p className="text-xs">{t('footer.tagline')}</p>
       </div>
     </footer>
   );

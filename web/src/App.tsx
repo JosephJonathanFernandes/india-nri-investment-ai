@@ -30,6 +30,8 @@ import Family from '@/pages/Family';
 import DocumentVault from '@/pages/DocumentVault';
 import AdvisorWorkspace from '@/pages/AdvisorWorkspace';
 import { Navbar } from '@/components/layout/Navbar';
+import { OfflineBanner } from '@/components/layout/OfflineBanner';
+import { LanguageProvider } from '@/context/LanguageContext';
 
 const Protected = ({ children }: { children: React.ReactNode }) => {
   // children rendered only when authenticated; AuthContext handles redirect via page
@@ -40,7 +42,9 @@ export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
+        <LanguageProvider>
         <BrowserRouter>
+          <OfflineBanner />
           <Navbar />
           <Routes>
             <Route path="/" element={<Landing />} />
@@ -74,6 +78,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
+        </LanguageProvider>
       </AuthProvider>
     </ToastProvider>
   );
