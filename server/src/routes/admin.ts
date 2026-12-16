@@ -70,7 +70,7 @@ router.post('/rules/:id/publish', requireAuth, requireAdmin, async (req: AuthReq
   });
 
   // Fan out to matching watchlist subscribers (in-app + optional email).
-  await notifySubscribersOfRuleChange(updated, {
+  await notifySubscribersOfRuleChange(updated ?? rule, {
     field: 'status',
     oldValue: previousStatus,
     newValue: 'PUBLISHED',
@@ -215,6 +215,10 @@ router.put(
       return;
     }
     const updated = await db.updateUser(user.id, { role });
+    if (!updated) {
+      res.status(404).json({ error: 'not_found', message: 'User not found.' });
+      return;
+    }
     // Role changes take effect on next login; revoke existing sessions now.
     await db.revokeAllSessions(user.id);
     res.json({

@@ -831,8 +831,8 @@ export function buildComprehensiveRules(categoryMap: Map<string, string>): Store
     taxConsiderations: 'Capital gains tax may apply at state rates',
     sourceUrl: 'https://www.rbi.org.in',
     sourceName: 'RBI (FEMA)',
-    effectiveFrom: new Date('2027-01-01').toISOString(),
-    lastVerified: new Date('2024-01-15').toISOString(),
+    effectiveFrom: new Date('2027-01-01'),
+    lastVerified: new Date('2024-01-15'),
     status: 'DRAFT',
     version: 1,
   });
@@ -858,8 +858,8 @@ export function buildComprehensiveRules(categoryMap: Map<string, string>): Store
     taxConsiderations: 'Potential additional withholding tax on interest',
     sourceUrl: 'https://www.irs.gov',
     sourceName: 'IRS (USA)',
-    effectiveFrom: new Date('2025-07-01').toISOString(),
-    lastVerified: new Date('2024-06-01').toISOString(),
+    effectiveFrom: new Date('2025-07-01'),
+    lastVerified: new Date('2024-06-01'),
     status: 'DRAFT',
     version: 1,
   });

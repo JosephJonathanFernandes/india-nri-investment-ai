@@ -75,7 +75,7 @@ export async function sendEmail(
         text: message.text,
         html: message.html,
       });
-      logger.info('Email delivered via SMTP', { to: message.to, subject: message.subject });
+      logger.info({ to: message.to, subject: message.subject }, 'Email delivered via SMTP');
       return { delivered: true, channel: 'smtp' };
     }
 
@@ -97,17 +97,16 @@ export async function sendEmail(
       return { delivered: true, channel: 'webhook' };
     }
 
-    logger.info('Email skipped (no SMTP/webhook configured)', {
-      to: message.to,
-      subject: message.subject,
-    });
+    logger.info(
+      { to: message.to, subject: message.subject },
+      'Email skipped (no SMTP/webhook configured)'
+    );
     return { delivered: false, channel: 'log-only', reason: 'no delivery channel configured' };
   } catch (err) {
-    logger.warn('Email delivery failed', {
-      to: message.to,
-      subject: message.subject,
-      error: (err as Error).message,
-    });
+    logger.warn(
+      { to: message.to, subject: message.subject, error: (err as Error).message },
+      'Email delivery failed'
+    );
     return { delivered: false, channel: 'skipped', reason: (err as Error).message };
   }
 }

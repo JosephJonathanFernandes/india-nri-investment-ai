@@ -74,7 +74,7 @@ export async function notifySubscribersOfRuleChange(
   }
 
   if (created > 0) {
-    logger.info('Regulatory alerts queued', { ruleId: rule.ruleId, recipients: created });
+    logger.info({ ruleId: rule.ruleId, recipients: created }, 'Regulatory alerts queued');
   }
   return created;
 }
@@ -90,10 +90,10 @@ async function sendAlertEmail(
 ): Promise<void> {
   const user = await db.findUserById(sub.userId);
   if (!user?.email) {
-    logger.info('Alert email skipped (no recipient email)', {
-      userId: sub.userId,
-      ruleId: rule.ruleId,
-    });
+    logger.info(
+      { userId: sub.userId, ruleId: rule.ruleId },
+      'Alert email skipped (no recipient email)'
+    );
     return;
   }
   await sendEmail(

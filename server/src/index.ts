@@ -1,7 +1,7 @@
 // Must be first: patches Express 4's Layer so rejected async handlers are
 // forwarded to the global error middleware instead of crashing the process.
 import 'express-async-errors';
-import express from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -32,7 +32,6 @@ import familyRoutes from './routes/family';
 import documentRoutes from './routes/documents';
 import advisorRoutes from './routes/advisor';
 import { validateCsrfToken } from './middleware/csrf';
-import { rateLimitMiddleware } from './middleware/rateLimit';
 import { openapiSpec } from './openapi';
 
 const app = express();
@@ -109,9 +108,7 @@ function validateEnvironment(): void {
     );
   }
   if (required.length > 0) {
-    logger.warn('Missing required environment variables (test mode)', {
-      missing: required,
-    });
+    logger.warn({ missing: required }, 'Missing required environment variables (test mode)');
   }
 
   // In production, a default-seeded admin password must be fatal; optional
@@ -123,7 +120,7 @@ function validateEnvironment(): void {
   }
 
   if (warnings.length > 0) {
-    logger.warn('Missing optional environment variables', { missing: warnings });
+    logger.warn({ missing: warnings }, 'Missing optional environment variables');
   }
 }
 
@@ -132,19 +129,21 @@ validateEnvironment();
 // ---------------------------------------------------------------------------
 // Sentry initialization (must be before other middleware)
 // ---------------------------------------------------------------------------
-if (config.sentryDsn) {
+const sentryEnabled = !!config.sentryDsn;
+if (sentryEnabled) {
+  // @sentry/node v11 API (Integrations/Handlers namespaces were removed):
+  // feature-detect the modern integration factories.
+  const s = Sentry as any;
+  const integrations: any[] = [];
+  if (typeof s.expressIntegration === 'function') integrations.push(s.expressIntegration());
+  if (typeof s.httpIntegration === 'function') integrations.push(s.httpIntegration());
   Sentry.init({
     dsn: config.sentryDsn,
     environment: config.nodeEnv,
     release: 'nri-investment-simplifier@1.0.0',
     tracesSampleRate: config.nodeEnv === 'production' ? 0.1 : 1.0,
-    integrations: [
-      new Sentry.Integrations.Http({ tracing: true }),
-      new Sentry.Integrations.Express({ app }),
-    ],
+    integrations,
   });
-  app.use(Sentry.Handlers.requestHandler());
-  app.use(Sentry.Handlers.tracingHandler());
 }
 
 // ---------------------------------------------------------------------------
@@ -172,14 +171,17 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
   res.on('finish', () => {
     const duration = Date.now() - start;
-    logger.info('HTTP request', {
-      method: req.method,
-      url: req.originalUrl,
-      statusCode: res.statusCode,
-      durationMs: duration,
-      userId: (req as any).user?.userId,
-      ip: req.ip,
-    });
+    logger.info(
+      {
+        method: req.method,
+        url: req.originalUrl,
+        statusCode: res.statusCode,
+        durationMs: duration,
+        userId: (req as any).user?.userId,
+        ip: req.ip,
+      },
+      'HTTP request'
+    );
   });
   next();
 });
@@ -205,7 +207,7 @@ app.get('/api/health/ready', async (_req: Request, res: Response) => {
   } catch (err) {
     checks.database = 'disconnected';
     healthy = false;
-    logger.error('Database health check failed', { error: err });
+    logger.error({ error: err }, 'Database health check failed');
   }
 
   // Check Prisma status
@@ -229,7 +231,7 @@ app.get('/api/health', async (_req: Request, res: Response) => {
   } catch (err) {
     checks.database = 'disconnected';
     healthy = false;
-    logger.error('Health check database failed', { error: err });
+    logger.error({ error: err }, 'Health check database failed');
   }
 
   checks.prisma = usePrisma ? 'connected' : 'in-memory';
@@ -279,8 +281,8 @@ app.use('/api/advisor', advisorRoutes);
 // ---------------------------------------------------------------------------
 // Sentry error handler (must be before other error handlers)
 // ---------------------------------------------------------------------------
-if (config.sentryDsn) {
-  app.use(Sentry.Handlers.errorHandler());
+if (sentryEnabled && typeof (Sentry as any).setupExpressErrorHandler === 'function') {
+  (Sentry as any).setupExpressErrorHandler(app);
 }
 
 // Test-only route proving async rejections reach the error handler (instead
@@ -295,7 +297,7 @@ if (config.nodeEnv === 'test') {
 // 404
 // ---------------------------------------------------------------------------
 app.use((_req: Request, res: Response) => {
-  logger.warn('Route not found', { path: _req.originalUrl, method: _req.method });
+  logger.warn({ path: _req.originalUrl, method: _req.method }, 'Route not found');
   res.status(404).json({ error: 'not_found', message: 'Route not found.' });
 });
 
@@ -303,11 +305,10 @@ app.use((_req: Request, res: Response) => {
 // Global error handler
 // ---------------------------------------------------------------------------
 app.use((err: any, _req: Request, res: Response, _next: Function) => {
-  logger.error('Unhandled error', {
-    error: err.message,
-    stack: err.stack,
-    status: err.status || 500,
-  });
+  logger.error(
+    { error: err.message, stack: err.stack, status: err.status || 500 },
+    'Unhandled error'
+  );
 
   const status = err.status || 500;
   res.status(status).json({
@@ -325,24 +326,27 @@ export function createServer(port: number = config.port) {
       try {
         await seedDemoData();
       } catch (err) {
-        logger.warn('[seed] Auto-seed failed', { error: err });
+        logger.warn({ error: err }, '[seed] Auto-seed failed');
       }
     }
     const addr = server.address() as { port: number };
-    logger.info('Server started', { port: addr.port, env: config.nodeEnv });
+    logger.info({ port: addr.port, env: config.nodeEnv }, 'Server started');
   });
 
   // Safety net for floating promises outside request handlers: log instead of
   // crashing the process (route-handler rejections are forwarded by
   // express-async-errors to the error middleware above).
   process.on('unhandledRejection', (reason: unknown) => {
-    logger.error('Unhandled promise rejection', {
-      error: reason instanceof Error ? reason.message : String(reason),
-      stack: reason instanceof Error ? reason.stack : undefined,
-    });
+    logger.error(
+      {
+        error: reason instanceof Error ? reason.message : String(reason),
+        stack: reason instanceof Error ? reason.stack : undefined,
+      },
+      'Unhandled promise rejection'
+    );
   });
   process.on('uncaughtException', (err: Error) => {
-    logger.error('Uncaught exception', { error: err.message, stack: err.stack });
+    logger.error({ error: err.message, stack: err.stack }, 'Uncaught exception');
     process.exit(1);
   });
 
@@ -357,7 +361,7 @@ export function createServer(port: number = config.port) {
         logger.info('Graceful shutdown complete');
         process.exit(0);
       } catch (err) {
-        logger.error('Error during graceful shutdown', { error: err });
+        logger.error({ error: err }, 'Error during graceful shutdown');
         process.exit(1);
       }
     });

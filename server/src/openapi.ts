@@ -163,27 +163,7 @@ export const openapiSpec = {
         },
       },
     },
-    securitySchemes: {
-      bearerAuth: {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-      },
-    },
   },
-  tags: [
-    { name: 'Authentication', description: 'User authentication operations' },
-    { name: 'Profile', description: 'User profile management' },
-    { name: 'Eligibility', description: 'Investment eligibility checks' },
-    { name: 'Investments', description: 'Investment categories' },
-    { name: 'Rules', description: 'Eligibility rules management (Admin only)' },
-    { name: 'Sources', description: 'Regulatory sources' },
-    { name: 'Assistant', description: 'AI regulatory assistant' },
-    { name: 'Checklist', description: 'Document checklist management' },
-    { name: 'Tax', description: 'Tax estimation' },
-    { name: 'Saved Investments', description: 'Saved investment options' },
-    { name: 'Admin', description: 'Administrator operations' },
-  ],
   paths: {
     '/api/auth/register': {
       post: {

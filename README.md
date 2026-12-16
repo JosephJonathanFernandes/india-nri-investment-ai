@@ -416,6 +416,16 @@ npm run preview        # Preview locally
 
 Set `VITE_*` variables as needed and point the frontend `API_BASE` to your backend URL.
 
+### Docker Compose (one-command full stack)
+```bash
+docker compose -f docker-compose.yml up --build
+# Web (nginx, proxies /api to server): http://localhost:5173
+# API: http://localhost:4000/api/health
+# Demo admin (compose default): admin@nrisimplifier.local / DemoAdminChangeMe123!
+# (override ADMIN_PASSWORD/JWT_* env vars for anything beyond local demo)
+```
+The server container runs `prisma migrate deploy`, seeds demo data, then starts the API. `docker-compose.override.yml` is the separate hot-reload dev setup.
+
 ---
 
 ## 🤝 Contributing

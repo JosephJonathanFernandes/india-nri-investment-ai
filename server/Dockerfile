@@ -6,8 +6,9 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Install system dependencies for native modules (prisma, bcrypt)
-RUN apk add --no-cache python3 make g++
+# OpenSSL is required by Prisma engines on Alpine (musl). No native build
+# toolchain needed: bcryptjs is pure JS.
+RUN apk add --no-cache openssl
 
 # Copy dependency files first for better layer caching
 COPY package.json package-lock.json* ./
@@ -18,8 +19,8 @@ RUN npm ci
 # Copy application source
 COPY . .
 
-# Generate Prisma client
-RUN npx prisma generate
+# Generate Prisma client (dummy URL: generate only needs the schema to load)
+RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" npx prisma generate
 
 # Compile TypeScript
 RUN npm run build
@@ -31,8 +32,7 @@ FROM node:20-alpine AS runner
 
 WORKDIR /app
 
-# Install minimal runtime dependencies
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache openssl
 
 # Copy only production dependencies
 COPY package.json package-lock.json* ./
@@ -42,6 +42,8 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/prisma ./prisma
+# Prisma CLI for `migrate deploy` at container start (devDependency in builder)
+COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \

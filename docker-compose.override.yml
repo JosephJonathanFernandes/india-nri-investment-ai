@@ -1,8 +1,6 @@
 # Docker Compose override for local development
 # Use this for hot-reload development: docker compose -f docker-compose.yml -f docker-compose.override.yml up
 
-version: "3.8"
-
 services:
   db:
     # Keep the same postgres image for dev
