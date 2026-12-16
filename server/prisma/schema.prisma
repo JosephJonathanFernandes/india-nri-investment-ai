@@ -25,6 +25,7 @@ model User {
   watchlistSubscriptions WatchlistSubscription[]
   notifications     Notification[]
   ruleReports       RuleReport[]
+  holdings          Holding[]
 }
 
 model UserProfile {
@@ -305,4 +306,24 @@ model RuleReport {
 
   @@index([status])
   @@index([ruleId])
+}
+
+model Holding {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  symbol       String?
+  assetType    String
+  units        Float
+  avgCost      Float
+  currentPrice Float?
+  accountType  String    @default("NRO")
+  purchaseDate DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([assetType])
 }

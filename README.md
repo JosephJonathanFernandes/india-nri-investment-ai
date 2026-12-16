@@ -69,6 +69,7 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Verdict Explainability** | "Why this verdict?" panel showing the matched rule chain, conflicts between rules, and which inputs would sharpen the result |
 | **Compliance Calendar** | Next 12 months of Indian tax/reporting deadlines personalized to your profile, event-driven obligations (15CA/15CB, TRC), .ics export and Google Calendar links |
 | **Capital Gains & Repatriation Report** | Multi-lot STCG/LTCG classification with versioned illustrative rates, TDS netting, DTAA documents, repatriation checklist and PDF export |
+| **Portfolio Tracker** | Broker CSV import with per-row error reporting, holdings CRUD, inline price updates, allocation by asset/account type, money-weighted return (XIRR) |
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization |
 
@@ -178,6 +179,7 @@ nri-investment-simplifier/
 | `WatchlistSubscription` | Per-user country + residency follow list for regulatory alerts |
 | `Notification` | In-app alerts (rule changes) with read state |
 | `RuleReport` | User-flagged rules awaiting admin review |
+| `Holding` | Portfolio holdings (units, cost, price, account type, purchase date) |
 | `Checklist` / `ChecklistItem` | Conditional document checklists |
 | `SavedInvestment` | User-saved investment options |
 | `RegulatoryUpdate` | Admin-published regulatory announcements |
@@ -294,7 +296,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (83 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (98 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -332,6 +334,11 @@ Tests cover:
 | `/api/tax/estimate` | POST | Illustrative tax estimate | Optional |
 | `/api/capital-gains/report` | POST | Multi-lot capital gains + repatriation report | Optional |
 | `/api/compliance/calendar` | GET | Personalized compliance deadlines | Optional |
+| `/api/portfolio` | GET | Holdings + computed summary (XIRR, allocation) | Required |
+| `/api/portfolio/holdings` | POST | Add a holding | Required |
+| `/api/portfolio/holdings/:id` | PUT/DELETE | Update price / delete holding | Required (owner) |
+| `/api/portfolio/import` | POST | Import holdings from CSV text | Required |
+| `/api/portfolio/template` | GET | CSV template download | Public |
 | `/api/saved-investments` | GET/POST/DELETE | Saved investments | Required |
 | `/api/admin/unresolved-checks` | GET | Unresolved cases | Admin |
 | `/api/admin/rule-reports` | GET/PUT | Review user rule reports | Admin |

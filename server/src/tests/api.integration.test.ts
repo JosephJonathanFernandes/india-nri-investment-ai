@@ -1013,4 +1013,89 @@ describe('API Integration', () => {
       expect(data.eventDriven.some((e: any) => e.id === 'foreign-tax-credit')).toBe(true);
     });
   });
+
+  describe('Portfolio Tracking', () => {
+    let holdingId: string;
+
+    it('should require authentication', async () => {
+      const { status } = await request('GET', '/api/portfolio');
+      expect(status).toBe(401);
+    });
+
+    it('should add a holding', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/portfolio/holdings',
+        {
+          name: 'HDFC Equity Fund',
+          assetType: 'EQUITY_MF',
+          units: 150,
+          avgCost: 85.4,
+          currentPrice: 112.6,
+          accountType: 'NRE',
+          purchaseDate: '2021-06-15',
+        },
+        authToken
+      );
+      expect(status).toBe(201);
+      expect(data.holding.name).toBe('HDFC Equity Fund');
+      holdingId = data.holding.id;
+    });
+
+    it('should list holdings with a computed summary', async () => {
+      const { status, data } = await request('GET', '/api/portfolio', undefined, authToken);
+      expect(status).toBe(200);
+      expect(data.holdings.length).toBe(1);
+      expect(data.summary.totalInvested).toBeGreaterThan(0);
+      expect(data.summary.allocationByAssetType.length).toBeGreaterThan(0);
+    });
+
+    it('should import holdings from CSV', async () => {
+      const csv = `name,assetType,units,avgCost,currentPrice,accountType,purchaseDate
+Reliance Industries,LISTED_EQUITY,40,2450,2890,DEMAT,2020-11-02
+SBI Fixed Deposit,FIXED_DEPOSIT,1,500000,500000,NRO,2024-04-01
+`;
+      const { status, data } = await request(
+        'POST',
+        '/api/portfolio/import',
+        { csv },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.imported).toBe(2);
+      expect(data.errors.length).toBe(0);
+      expect(data.holdings.length).toBe(3);
+    });
+
+    it('should update a holding price', async () => {
+      const { status, data } = await request(
+        'PUT',
+        `/api/portfolio/holdings/${holdingId}`,
+        { currentPrice: 125 },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.holding.currentPrice).toBe(125);
+    });
+
+    it('should delete a holding', async () => {
+      const { status } = await request(
+        'DELETE',
+        `/api/portfolio/holdings/${holdingId}`,
+        undefined,
+        authToken
+      );
+      expect(status).toBe(200);
+      const list = await request('GET', '/api/portfolio', undefined, authToken);
+      expect(list.data.holdings.length).toBe(2);
+    });
+
+    it('should serve the public CSV template', async () => {
+      const res = await fetch(`${baseUrl}/api/portfolio/template`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/csv');
+      const text = await res.text();
+      expect(text).toContain('assetType');
+    });
+  });
 });

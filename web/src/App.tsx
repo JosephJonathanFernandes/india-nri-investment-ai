@@ -24,6 +24,7 @@ import RuleExplorer from '@/pages/RuleExplorer';
 import Alerts from '@/pages/Alerts';
 import ComplianceCalendar from '@/pages/ComplianceCalendar';
 import CapitalGains from '@/pages/CapitalGains';
+import Portfolio from '@/pages/Portfolio';
 import { Navbar } from '@/components/layout/Navbar';
 
 const Protected = ({ children }: { children: React.ReactNode }) => {
@@ -51,6 +52,7 @@ export default function App() {
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/calendar" element={<ComplianceCalendar />} />
             <Route path="/capital-gains" element={<CapitalGains />} />
+            <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/checklist" element={<Checklist />} />
             <Route path="/comparison" element={<Comparison />} />

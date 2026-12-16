@@ -39,6 +39,7 @@ const secondaryLinks = [
   { name: 'Regulatory Alerts', href: '/alerts' },
   { name: 'Compliance Calendar', href: '/calendar' },
   { name: 'Capital Gains Report', href: '/capital-gains' },
+  { name: 'Portfolio Tracker', href: '/portfolio' },
 ];
 
 export function Navbar() {

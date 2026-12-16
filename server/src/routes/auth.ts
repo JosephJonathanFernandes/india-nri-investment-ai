@@ -239,6 +239,7 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
   const savedInvestments = await db.listSavedInvestmentsByUser(userId);
   const auditLogs = await db.listAuditLogs({ userId, limit: 1000 });
   const conversations = await db.listChatConversations(userId);
+  const holdings = await db.listHoldingsByUser(userId);
 
   const exportData = {
     exportedAt: new Date().toISOString(),
@@ -257,6 +258,7 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
     savedInvestments,
     auditLogs,
     conversations,
+    holdings,
   };
 
   res.setHeader('Content-Type', 'application/json');
@@ -275,6 +277,12 @@ router.delete('/account', requireAuth, async (req: AuthRequest, res) => {
   const checks = await db.listEligibilityChecksByUser(userId);
   const checklists = await db.listChecklistsByUser(userId);
   const savedInvestments = await db.listSavedInvestmentsByUser(userId);
+  const holdings = await db.listHoldingsByUser(userId);
+
+  // Delete holdings
+  for (const holding of holdings) {
+    await db.deleteHolding(holding.id);
+  }
 
   // Delete saved investments
   for (const saved of savedInvestments) {

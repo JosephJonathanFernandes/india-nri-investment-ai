@@ -739,5 +739,44 @@ export const openapiSpec = {
         },
       },
     },
+    '/api/portfolio': {
+      get: {
+        tags: ['Portfolio'],
+        summary: 'List holdings with allocation and XIRR summary',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/portfolio/holdings': {
+      post: {
+        tags: ['Portfolio'],
+        summary: 'Add a holding',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/portfolio/holdings/{id}': {
+      put: {
+        tags: ['Portfolio'],
+        summary: 'Update a holding (e.g. current price)',
+        security: [{ bearerAuth: [] }],
+      },
+      delete: {
+        tags: ['Portfolio'],
+        summary: 'Delete a holding',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/portfolio/import': {
+      post: {
+        tags: ['Portfolio'],
+        summary: 'Import holdings from CSV text (per-row errors reported)',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    '/api/portfolio/template': {
+      get: {
+        tags: ['Portfolio'],
+        summary: 'Download the CSV import template',
+      },
+    },
   },
 };

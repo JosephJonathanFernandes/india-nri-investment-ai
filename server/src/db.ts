@@ -258,6 +258,21 @@ interface StoreRuleReport {
   resolvedAt?: Date | null;
   resolvedBy?: string | null;
 }
+interface StoreHolding {
+  id: string;
+  userId: string;
+  name: string;
+  symbol?: string | null;
+  assetType: string;
+  units: number;
+  avgCost: number;
+  currentPrice?: number | null;
+  accountType: string;
+  purchaseDate?: Date | null;
+  notes?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 class MemoryDb {
   users = new Map<string, StoreUser>();
@@ -277,6 +292,7 @@ class MemoryDb {
   watchlistSubscriptions = new Map<string, StoreWatchlistSubscription>();
   notifications = new Map<string, StoreNotification>();
   ruleReports = new Map<string, StoreRuleReport>();
+  holdings = new Map<string, StoreHolding>();
 
   // ---- User ----
   async createUser(data: Partial<StoreUser>): Promise<StoreUser> {
@@ -955,6 +971,48 @@ class MemoryDb {
     this.ruleReports.set(id, updated);
     return { ...updated };
   }
+
+  // ---- Holding ----
+  async createHolding(data: Partial<StoreHolding>): Promise<StoreHolding> {
+    const id = data.id || uid();
+    const holding: StoreHolding = {
+      id,
+      userId: data.userId!,
+      name: data.name!,
+      symbol: data.symbol ?? null,
+      assetType: data.assetType!,
+      units: data.units!,
+      avgCost: data.avgCost!,
+      currentPrice: data.currentPrice ?? null,
+      accountType: data.accountType ?? 'NRO',
+      purchaseDate: data.purchaseDate ?? null,
+      notes: data.notes ?? null,
+      createdAt: data.createdAt ?? now(),
+      updatedAt: now(),
+    };
+    this.holdings.set(id, holding);
+    return { ...holding };
+  }
+  async listHoldingsByUser(userId: string): Promise<StoreHolding[]> {
+    return [...this.holdings.values()]
+      .filter((h) => h.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((h) => ({ ...h }));
+  }
+  async findHoldingById(id: string): Promise<StoreHolding | null> {
+    const found = this.holdings.get(id);
+    return found ? { ...found } : null;
+  }
+  async updateHolding(id: string, data: Partial<StoreHolding>): Promise<StoreHolding | null> {
+    const existing = this.holdings.get(id);
+    if (!existing) return null;
+    const updated: StoreHolding = { ...existing, ...data, id, updatedAt: now() };
+    this.holdings.set(id, updated);
+    return { ...updated };
+  }
+  async deleteHolding(id: string): Promise<boolean> {
+    return this.holdings.delete(id);
+  }
 }
 
 const memory = new MemoryDb();
@@ -978,6 +1036,7 @@ export type {
   StoreWatchlistSubscription,
   StoreNotification,
   StoreRuleReport,
+  StoreHolding,
 };
 
 // ---------------------------------------------------------------------------
@@ -1289,6 +1348,22 @@ export const db = {
     usePrisma
       ? createPrisma().ruleReport.update({ where: { id }, data })
       : memory.updateRuleReport(id, data),
+
+  // Holding
+  createHolding: (data: any) =>
+    usePrisma ? createPrisma().holding.create({ data }) : memory.createHolding(data),
+  listHoldingsByUser: (userId: string) =>
+    usePrisma
+      ? createPrisma().holding.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } })
+      : memory.listHoldingsByUser(userId),
+  findHoldingById: (id: string) =>
+    usePrisma ? createPrisma().holding.findUnique({ where: { id } }) : memory.findHoldingById(id),
+  updateHolding: (id: string, data: any) =>
+    usePrisma
+      ? createPrisma().holding.update({ where: { id }, data })
+      : memory.updateHolding(id, data),
+  deleteHolding: (id: string) =>
+    usePrisma ? createPrisma().holding.delete({ where: { id } }) : memory.deleteHolding(id),
 
   $connect: tryConnectPrisma,
   $disconnect: async () => {
