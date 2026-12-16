@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Navbar, Footer } from '@/components/layout/Navbar';
+import { useLanguage } from '@/context/LanguageContext';
 
 const features = [
   {
@@ -43,6 +44,7 @@ const features = [
 
 export default function Landing() {
   const location = useLocation();
+  const { t } = useLanguage();
   const scrolled = location.pathname !== '/';
 
   return (
@@ -62,7 +64,7 @@ export default function Landing() {
                 Sign in
               </Link>
               <Button variant="emerald" asChild onClick={() => {}}>
-                <a href="/onboarding">Check My Eligibility</a>
+                <a href="/onboarding">{t('landing.ctaCheck')}</a>
               </Button>
             </div>
           </div>
@@ -83,8 +85,8 @@ export default function Landing() {
             Live regulatory rules engine
           </div>
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight mb-6">
-            Invest in India.{' '}
-            <span className="text-emerald-600 dark:text-emerald-400">Understand Your Options.</span>
+            {t('landing.heroA')}{' '}
+            <span className="text-emerald-600 dark:text-emerald-400">{t('landing.heroB')}</span>
           </h1>
           <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto mb-10 leading-relaxed">
             A smarter way for NRIs to explore investment eligibility, account requirements, tax
@@ -93,11 +95,11 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button variant="emerald" className="text-lg px-8 py-4" asChild onClick={() => {}}>
               <a href="/onboarding">
-                Check My Eligibility <ArrowRight className="ml-2 h-5 w-5" />
+                {t('landing.ctaCheck')} <ArrowRight className="ml-2 h-5 w-5" />
               </a>
             </Button>
             <Button variant="outline" className="text-lg px-8 py-4" asChild onClick={() => {}}>
-              <a href="/investments">Explore Investments</a>
+              <a href="/investments">{t('landing.ctaExplore')}</a>
             </Button>
           </div>
         </div>
@@ -107,7 +109,7 @@ export default function Landing() {
       <section className="py-20 border-b border-gray-200 dark:border-white/10">
         <div className="container mx-auto px-4">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold tracking-tight mb-4">Built for NRI investors</h2>
+            <h2 className="text-3xl font-bold tracking-tight mb-4">{t('landing.builtFor')}</h2>
             <p className="text-gray-600 dark:text-gray-400">
               Simplify complex Indian investment regulations into clear, actionable guidance.
             </p>
@@ -135,7 +137,7 @@ export default function Landing() {
       <section className="py-20 bg-gray-50 dark:bg-navy-800">
         <div className="container mx-auto px-4">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold tracking-tight mb-4">Your personalized dashboard</h2>
+            <h2 className="text-3xl font-bold tracking-tight mb-4">{t('landing.dashboardPreview')}</h2>
             <p className="text-gray-600 dark:text-gray-400">
               See your eligibility summary, saved options, and next steps in one place.
             </p>
@@ -191,7 +193,7 @@ export default function Landing() {
       <section className="py-20">
         <div className="container mx-auto px-4">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold tracking-tight mb-4">How it works</h2>
+            <h2 className="text-3xl font-bold tracking-tight mb-4">{t('landing.howItWorks')}</h2>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
             {[
@@ -227,7 +229,7 @@ export default function Landing() {
       <section className="py-20 border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-navy-800">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold tracking-tight text-center mb-12">
-            Frequently asked questions
+            {t('landing.faq')}
           </h2>
           <div className="max-w-3xl mx-auto space-y-4">
             {[

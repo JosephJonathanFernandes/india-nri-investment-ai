@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -28,6 +29,7 @@ import {
 
 export default function Alerts() {
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [subscriptions, setSubscriptions] = useState<WatchlistSubscription[]>([]);
@@ -118,7 +120,7 @@ export default function Alerts() {
             <CardContent className="p-8">
               <BellRing className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
               <h1 className="text-xl font-bold text-navy-900 dark:text-white mb-2">
-                Regulatory Alerts
+                {t('page.alerts')}
               </h1>
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
                 Sign in to follow rule changes that affect your profile and receive alerts.
@@ -140,7 +142,7 @@ export default function Alerts() {
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
             <BellRing className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            Regulatory Alerts
+            {t('page.alerts')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Follow rule changes for your country and residency status. When a rule you follow is

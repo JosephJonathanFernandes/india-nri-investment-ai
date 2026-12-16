@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ let nextScenarioId = 3;
 
 export default function Simulator() {
   const { profile, user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const prefill = {
@@ -121,7 +123,7 @@ export default function Simulator() {
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
               <GitCompare className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              What-if Scenario Simulator
+              {t('page.simulator')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Compare eligibility side by side across countries, residency statuses, and

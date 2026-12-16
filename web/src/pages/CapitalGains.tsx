@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
 import {
   Card,
   CardHeader,
@@ -75,6 +76,7 @@ function formatInr(v: number | undefined): string {
 }
 
 export default function CapitalGains() {
+  const { t } = useLanguage();
   const [lots, setLots] = useState<LotRow[]>([newLot()]);
   const [country, setCountry] = useState('');
   const [financialYear, setFinancialYear] = useState('');
@@ -197,7 +199,7 @@ export default function CapitalGains() {
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
               <Calculator className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              Capital Gains & Repatriation Report
+              {t('page.capitalGains')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Work out illustrative Indian capital-gains tax across lots, then review the

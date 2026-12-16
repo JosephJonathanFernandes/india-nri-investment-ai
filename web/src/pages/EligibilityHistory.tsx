@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -26,6 +27,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 
 export default function EligibilityHistory() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { id } = useParams<{ id?: string }>();
   const [checks, setChecks] = useState<any[]>([]);
@@ -74,7 +76,7 @@ export default function EligibilityHistory() {
             Dashboard
           </Link>
           <span className="text-sm text-gray-400">/</span>
-          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">Eligibility history</h1>
+          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">{t('page.history')}</h1>
         </div>
 
         {id && single && (

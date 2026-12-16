@@ -2,9 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Navbar';
+import { useLanguage } from '@/context/LanguageContext';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 
 export default function Contact() {
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-navy-900">
       <Navbar />
@@ -17,7 +19,7 @@ export default function Contact() {
             Home
           </Link>
           <span className="text-sm text-gray-400">/</span>
-          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">Contact</h1>
+          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">{t('page.contact')}</h1>
         </div>
         <Card>
           <CardHeader>

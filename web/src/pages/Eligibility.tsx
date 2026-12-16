@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -62,6 +63,7 @@ function IconComp(icon: any, className: string) {
 
 export default function Eligibility() {
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [category, setCategory] = useState(searchParams.get('category') || '');
@@ -163,7 +165,7 @@ export default function Eligibility() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white">
-              Investment Eligibility Checker
+              {t('page.eligibilityChecker')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Select an investment category to evaluate eligibility based on your country of
@@ -188,7 +190,7 @@ export default function Eligibility() {
               <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
               <div className="flex-1">
                 <h3 className="font-semibold text-amber-900 dark:text-amber-100">
-                  Complete your profile first
+                  {t('eligibility.completeFirst')}
                 </h3>
                 <p className="text-sm text-amber-800 dark:text-amber-200 mt-1">
                   Eligibility checks are personalized based on your country of residence and
@@ -206,7 +208,7 @@ export default function Eligibility() {
           {/* Form */}
           <Card className="lg:col-span-2">
             <CardHeader className="p-5 pb-3">
-              <CardTitle>Run an eligibility check</CardTitle>
+              <CardTitle>{t('eligibility.runCheck')}</CardTitle>
               <CardDescription>
                 Results are based on the deterministic rules engine, not AI guesswork.
               </CardDescription>
@@ -215,7 +217,7 @@ export default function Eligibility() {
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-navy-900 dark:text-white">
-                    Investment category
+                    {t('eligibility.category')}
                   </label>
                   <Select value={category} onChange={(e) => setCategory(e.target.value)} required>
                     <option value="">Select a category</option>
@@ -270,7 +272,7 @@ export default function Eligibility() {
                   className="w-full"
                   disabled={loading || !category || !profile?.countryOfResidence}
                 >
-                  {loading ? 'Evaluating...' : 'Check eligibility'}
+                  {loading ? t('eligibility.evaluating') : t('eligibility.checkButton')}
                 </Button>
               </form>
             </CardContent>
@@ -279,7 +281,7 @@ export default function Eligibility() {
           {/* How results work */}
           <Card className="lg:col-span-1">
             <CardHeader className="p-5 pb-3">
-              <h3 className="font-bold text-navy-900 dark:text-white">Understanding results</h3>
+              <h3 className="font-bold text-navy-900 dark:text-white">{t('eligibility.understanding')}</h3>
             </CardHeader>
             <CardContent className="p-5 pt-0">
               <div className="space-y-4">

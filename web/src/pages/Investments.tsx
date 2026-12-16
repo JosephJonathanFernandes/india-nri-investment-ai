@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -29,6 +30,7 @@ const ICONS: Record<string, any> = {
 
 export default function Investments() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,7 +65,7 @@ export default function Investments() {
             Home
           </Link>
           <span className="text-sm text-gray-400">/</span>
-          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">Explore Investments</h1>
+          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">{t('page.investments')}</h1>
         </div>
         <p className="text-gray-600 dark:text-gray-400 mb-8">
           Browse Indian investment categories and check your eligibility for each based on your NRI

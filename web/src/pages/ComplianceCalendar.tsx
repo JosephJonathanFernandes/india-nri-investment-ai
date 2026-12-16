@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
 import {
   Card,
   CardHeader,
@@ -89,6 +90,7 @@ function googleCalendarUrl(event: CalendarEvent): string {
 }
 
 export default function ComplianceCalendar() {
+  const { t } = useLanguage();
   const [data, setData] = useState<CalendarResponse | null>(null);
   const [filter, setFilter] = useState<'ALL' | 'TAX' | 'REPORTING' | 'DOCUMENT'>('ALL');
   const [loading, setLoading] = useState(true);
@@ -139,7 +141,7 @@ export default function ComplianceCalendar() {
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
               <CalendarDays className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              Compliance Calendar
+              {t('page.calendar')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               The next 12 months of Indian tax and reporting deadlines for your profile, plus

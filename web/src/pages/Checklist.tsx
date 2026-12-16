@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -18,6 +19,7 @@ import { Navbar } from '@/components/layout/Navbar';
 
 export default function Checklist() {
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
   const [checklists, setChecklists] = useState<any[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
@@ -157,7 +159,7 @@ export default function Checklist() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white">
-              Account & Document Checklist
+              {t('page.checklist')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Conditional checklist of documents and steps for different NRI investment routes. Mark
@@ -189,7 +191,7 @@ export default function Checklist() {
                   <Input
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder="Checklist name"
+                    placeholder={t('checklist.namePlaceholder')}
                     className="text-sm"
                   />
                   <Button

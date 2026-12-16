@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -24,6 +25,7 @@ const EXAMPLE_QUESTIONS = [
 
 export default function Assistant() {
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<
     Array<{ role: string; content: string; sources?: string[] }>
@@ -96,7 +98,7 @@ export default function Assistant() {
               <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/20 flex items-center justify-center mx-auto mb-4 text-emerald-600 dark:text-emerald-400">
                 <Sparkles className="w-6 h-6" />
               </div>
-              <CardTitle>AI Regulatory Assistant</CardTitle>
+              <CardTitle>{t('page.assistant')}</CardTitle>
               <CardDescription className="text-sm">
                 Sign in and complete onboarding to chat with your NRI investment assistant.
               </CardDescription>
@@ -119,7 +121,7 @@ export default function Assistant() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white">
-              Ask Your NRI Investment Assistant
+              {t('assistant.title')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Get plain-language answers about Indian investment rules. Your profile:{' '}
@@ -235,7 +237,7 @@ export default function Assistant() {
               <CardFooter className="p-4 border-t border-gray-100 dark:border-white/10 bg-gray-50 dark:bg-navy-800">
                 <form onSubmit={sendMessage} className="flex gap-3">
                   <Input
-                    placeholder="Ask about mutual funds, NRE/NRO accounts, repatriation, GIFT City…"
+                    placeholder={t('assistant.placeholder')}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     className="flex-1"

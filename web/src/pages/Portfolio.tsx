@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -65,6 +66,7 @@ const EMPTY_FORM = {
 
 export default function Portfolio() {
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [holdings, setHoldings] = useState<any[]>([]);
@@ -192,7 +194,7 @@ export default function Portfolio() {
             <CardContent className="p-8">
               <PieChart className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
               <h1 className="text-xl font-bold text-navy-900 dark:text-white mb-2">
-                Portfolio Tracker
+                {t('page.portfolio')}
               </h1>
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
                 Sign in to import your holdings, track allocation and see a money-weighted return.
@@ -214,7 +216,7 @@ export default function Portfolio() {
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
             <PieChart className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            Portfolio Tracker
+            {t('page.portfolio')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Import holdings from a broker CSV, track allocation across asset and account types, and

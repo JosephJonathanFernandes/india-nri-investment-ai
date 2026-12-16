@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -70,6 +71,7 @@ function Home({ className }: { className?: string }) {
 
 export default function Dashboard() {
   const { user, profile, fetchProfile, isAuthenticated, isLoading } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [checks, setChecks] = useState<EligibilityCheck[]>([]);
   const [loading, setLoading] = useState(false);
@@ -208,7 +210,7 @@ export default function Dashboard() {
 
               <Card className="p-5">
                 <CardHeader className="p-5 pb-3">
-                  <h3 className="font-bold text-navy-900 dark:text-white">Quick actions</h3>
+                  <h3 className="font-bold text-navy-900 dark:text-white">{t('dashboard.quickActions')}</h3>
                 </CardHeader>
                 <CardContent className="p-5 pt-0">
                   <div className="space-y-3">
@@ -246,7 +248,7 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white">
-              Welcome back, {user?.name || 'Investor'} 👋
+              {t('dashboard.welcomeBack')}, {user?.name || 'Investor'} 👋
             </h1>
             <p className="text-gray-600 dark:text-gray-400 mt-1">
               Here's your personalized investment eligibility overview for{' '}
@@ -256,10 +258,10 @@ export default function Dashboard() {
           <div className="flex gap-3">
             <ThemeToggle />
             <Button variant="emerald" onClick={() => navigate('/eligibility')}>
-              <Scale className="w-4 h-4 mr-2" /> New Eligibility Check
+              <Scale className="w-4 h-4 mr-2" /> {t('dashboard.newCheck')}
             </Button>
             <Button variant="outline" onClick={() => navigate('/onboarding')}>
-              Edit Profile
+              {t('dashboard.editProfile')}
             </Button>
           </div>
         </div>
@@ -270,7 +272,7 @@ export default function Dashboard() {
               <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
               <div className="flex-1">
                 <h3 className="font-semibold text-amber-900 dark:text-amber-100">
-                  Complete your profile
+                  {t('dashboard.completeProfile')}
                 </h3>
                 <p className="text-sm text-amber-800 dark:text-amber-200 mt-1">
                   Finish onboarding to get personalized eligibility checks and save your results.
@@ -615,7 +617,7 @@ export default function Dashboard() {
             {/* Quick actions */}
             <Card>
               <CardHeader className="p-5 pb-3">
-                <h3 className="font-bold text-navy-900 dark:text-white">Quick actions</h3>
+                <h3 className="font-bold text-navy-900 dark:text-white">{t('dashboard.quickActions')}</h3>
               </CardHeader>
               <CardContent className="p-5 pt-0">
                 <div className="space-y-3">

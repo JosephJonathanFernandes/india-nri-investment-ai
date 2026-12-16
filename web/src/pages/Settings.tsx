@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -32,6 +33,7 @@ const STATUSES = ['NRI', 'OCI', 'Other / unsure'];
 
 export default function Settings() {
   const { user, profile, updateProfile, logout, fetchProfile } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
@@ -101,7 +103,7 @@ export default function Settings() {
       <div className="container mx-auto px-4 py-8 max-w-3xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-navy-900 dark:text-white">Settings & Profile</h1>
+            <h1 className="text-2xl font-bold text-navy-900 dark:text-white">{t('page.settings')}</h1>
             <p className="text-gray-600 dark:text-gray-400">
               Manage your profile, preferences, and saved data.
             </p>

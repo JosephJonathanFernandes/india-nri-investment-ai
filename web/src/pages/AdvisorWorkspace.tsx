@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ function statusVariant(status: string) {
 
 export default function AdvisorWorkspace() {
   const { user, isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const role = (user as any)?.role as string | undefined;
   const isAdvisor = role === 'ADVISOR' || role === 'ADMIN';
@@ -146,7 +148,7 @@ export default function AdvisorWorkspace() {
         <div className="container mx-auto px-4 py-20 text-center">
           <Card className="max-w-md mx-auto"><CardContent className="p-8">
             <Briefcase className="w-10 h-10 text-emerald-600 mx-auto mb-4" />
-            <h1 className="text-xl font-bold text-navy-900 dark:text-white mb-2">Advisor Workspace</h1>
+            <h1 className="text-xl font-bold text-navy-900 dark:text-white mb-2">{t('page.advisor')}</h1>
             <p className="text-sm text-gray-500 mb-6">Sign in to link with your CA/advisor or manage your client workspaces.</p>
             <Button variant="emerald" className="w-full" onClick={() => navigate('/login')}>Sign in</Button>
           </CardContent></Card>
@@ -161,7 +163,7 @@ export default function AdvisorWorkspace() {
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
-            <Briefcase className="w-6 h-6 text-emerald-600 dark:text-emerald-400" /> Advisor Workspace
+            <Briefcase className="w-6 h-6 text-emerald-600 dark:text-emerald-400" /> {t('page.advisor')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             {isAdvisor

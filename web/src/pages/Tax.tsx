@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -51,6 +52,7 @@ const DTAA_RATES: Record<string, { dividend: number; interest: number; royalty: 
 
 export default function Tax() {
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     investmentType: 'Indian Mutual Funds (Equity)',
     investmentAmount: '',
@@ -106,7 +108,7 @@ export default function Tax() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white">
-              Tax & Repatriation Explainer
+              {t('page.tax')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Illustrative estimates of gains, Indian tax considerations, withholding tax, and
@@ -250,7 +252,7 @@ export default function Tax() {
                   </div>
                 </div>
                 <Button variant="emerald" type="submit" className="w-full" disabled={loading}>
-                  {loading ? 'Calculating…' : 'Calculate estimate'}
+                  {loading ? t('tax.calculating') : t('tax.calculate')}
                 </Button>
               </form>
             </CardContent>

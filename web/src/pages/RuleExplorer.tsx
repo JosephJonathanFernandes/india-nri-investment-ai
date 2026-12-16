@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ const REPORT_REASONS = [
 
 export default function RuleExplorer() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -140,7 +142,7 @@ export default function RuleExplorer() {
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            Rule Explorer
+            {t('page.rules')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Browse the published rules behind eligibility verdicts, with sources and verification

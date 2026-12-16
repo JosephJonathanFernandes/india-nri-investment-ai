@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import {
   Card,
@@ -36,6 +37,7 @@ const STATUS_CONFIG: Record<string, { variant: 'eligible' | 'restriction' | 'ver
 
 export default function Admin() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [rules, setRules] = useState<any[]>([]);
   const [updates, setUpdates] = useState<any[]>([]);
   const [unresolved, setUnresolved] = useState<any[]>([]);
@@ -204,7 +206,7 @@ export default function Admin() {
             Dashboard
           </Link>
           <span className="text-sm text-gray-400">/</span>
-          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">Admin Panel</h1>
+          <h1 className="text-2xl font-bold text-navy-900 dark:text-white">{t('page.admin')}</h1>
         </div>
         <p className="text-gray-600 dark:text-gray-400 mb-8">
           Manage eligibility rules, review conflicts, monitor expiring rules, and publish regulatory

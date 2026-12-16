@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -157,6 +158,7 @@ function CategoryButton({ c, isSel, selectedLength, onToggle }: CategoryButtonPr
 
 export default function Comparison() {
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<any[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [savedComparisons, setSavedComparisons] = useState<any[]>([]);
@@ -239,7 +241,7 @@ export default function Comparison() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-navy-900 dark:text-white">
-              Investment Comparison
+              {t('page.comparison')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               Compare investment categories by eligibility, risk, liquidity, repatriation, and tax

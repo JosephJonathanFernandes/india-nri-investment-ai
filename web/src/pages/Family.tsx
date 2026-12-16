@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ const EMPTY_FORM = {
 
 export default function Family() {
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [profiles, setProfiles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +87,7 @@ export default function Family() {
         <div className="container mx-auto px-4 py-20 text-center">
           <Card className="max-w-md mx-auto"><CardContent className="p-8">
             <Users className="w-10 h-10 text-emerald-600 mx-auto mb-4" />
-            <h1 className="text-xl font-bold text-navy-900 dark:text-white mb-2">Family Profiles</h1>
+            <h1 className="text-xl font-bold text-navy-900 dark:text-white mb-2">{t('page.family')}</h1>
             <p className="text-sm text-gray-500 mb-6">Sign in to keep eligibility profiles for your spouse, parents or children.</p>
             <Button variant="emerald" className="w-full" onClick={() => navigate('/login')}>Sign in</Button>
           </CardContent></Card>
@@ -100,7 +102,7 @@ export default function Family() {
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
-            <Users className="w-6 h-6 text-emerald-600 dark:text-emerald-400" /> Family Profiles
+            <Users className="w-6 h-6 text-emerald-600 dark:text-emerald-400" /> {t('page.family')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Keep a separate eligibility profile for each family member, then jump straight into a side-by-side scenario comparison.
