@@ -61,11 +61,24 @@ interface StoreUser {
   name?: string | null;
   role: string;
   emailVerified: boolean;
+  // MFA fields
+  mfaEnabled: boolean;
+  mfaSecret?: string | null;
+  mfaRecoveryCodes: string[];
   createdAt: Date;
   updatedAt: Date;
   // Account lockout fields
   failedLoginAttempts: number;
   lockoutUntil?: Date | null;
+}
+interface StoreSession {
+  id: string;
+  userId: string;
+  userAgent?: string | null;
+  ip?: string | null;
+  createdAt: Date;
+  lastSeenAt: Date;
+  revokedAt?: Date | null;
 }
 interface StoreUserProfile {
   id: string;
@@ -293,6 +306,7 @@ class MemoryDb {
   notifications = new Map<string, StoreNotification>();
   ruleReports = new Map<string, StoreRuleReport>();
   holdings = new Map<string, StoreHolding>();
+  sessions = new Map<string, StoreSession>();
 
   // ---- User ----
   async createUser(data: Partial<StoreUser>): Promise<StoreUser> {
@@ -304,6 +318,9 @@ class MemoryDb {
       name: data.name ?? null,
       role: data.role ?? 'USER',
       emailVerified: data.emailVerified ?? false,
+      mfaEnabled: data.mfaEnabled ?? false,
+      mfaSecret: data.mfaSecret ?? null,
+      mfaRecoveryCodes: data.mfaRecoveryCodes ? [...data.mfaRecoveryCodes] : [],
       failedLoginAttempts: data.failedLoginAttempts ?? 0,
       lockoutUntil: data.lockoutUntil ?? null,
       createdAt: data.createdAt ?? now(),
@@ -1013,6 +1030,59 @@ class MemoryDb {
   async deleteHolding(id: string): Promise<boolean> {
     return this.holdings.delete(id);
   }
+
+  // ---- Session ----
+  async createSession(data: Partial<StoreSession>): Promise<StoreSession> {
+    const id = data.id || uid();
+    const session: StoreSession = {
+      id,
+      userId: data.userId!,
+      userAgent: data.userAgent ?? null,
+      ip: data.ip ?? null,
+      createdAt: data.createdAt ?? now(),
+      lastSeenAt: data.lastSeenAt ?? now(),
+      revokedAt: data.revokedAt ?? null,
+    };
+    this.sessions.set(id, session);
+    return { ...session };
+  }
+  async findSessionById(id: string): Promise<StoreSession | null> {
+    const found = this.sessions.get(id);
+    return found ? { ...found } : null;
+  }
+  async listSessionsByUser(userId: string): Promise<StoreSession[]> {
+    return [...this.sessions.values()]
+      .filter((s) => s.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((s) => ({ ...s }));
+  }
+  async touchSession(id: string): Promise<StoreSession | null> {
+    const existing = this.sessions.get(id);
+    if (!existing) return null;
+    const updated: StoreSession = { ...existing, lastSeenAt: now() };
+    this.sessions.set(id, updated);
+    return { ...updated };
+  }
+  async revokeSession(id: string): Promise<StoreSession | null> {
+    const existing = this.sessions.get(id);
+    if (!existing) return null;
+    const updated: StoreSession = {
+      ...existing,
+      revokedAt: existing.revokedAt ?? now(),
+    };
+    this.sessions.set(id, updated);
+    return { ...updated };
+  }
+  async revokeAllSessions(userId: string, exceptId?: string): Promise<number> {
+    let count = 0;
+    for (const [id, s] of this.sessions) {
+      if (s.userId === userId && s.id !== exceptId && !s.revokedAt) {
+        this.sessions.set(id, { ...s, revokedAt: now() });
+        count++;
+      }
+    }
+    return count;
+  }
 }
 
 const memory = new MemoryDb();
@@ -1037,6 +1107,7 @@ export type {
   StoreNotification,
   StoreRuleReport,
   StoreHolding,
+  StoreSession,
 };
 
 // ---------------------------------------------------------------------------
@@ -1364,6 +1435,40 @@ export const db = {
       : memory.updateHolding(id, data),
   deleteHolding: (id: string) =>
     usePrisma ? createPrisma().holding.delete({ where: { id } }) : memory.deleteHolding(id),
+
+  // Session
+  createSession: (data: any) =>
+    usePrisma ? createPrisma().session.create({ data }) : memory.createSession(data),
+  findSessionById: (id: string) =>
+    usePrisma
+      ? createPrisma().session.findUnique({ where: { id } })
+      : memory.findSessionById(id),
+  listSessionsByUser: (userId: string) =>
+    usePrisma
+      ? createPrisma().session.findMany({
+          where: { userId, revokedAt: null },
+          orderBy: { createdAt: 'desc' },
+        })
+      : memory.listSessionsByUser(userId),
+  touchSession: (id: string) =>
+    usePrisma
+      ? createPrisma().session.update({ where: { id }, data: { lastSeenAt: new Date() } })
+      : memory.touchSession(id),
+  revokeSession: (id: string) =>
+    usePrisma
+      ? createPrisma().session.update({ where: { id }, data: { revokedAt: new Date() } })
+      : memory.revokeSession(id),
+  revokeAllSessions: (userId: string, exceptId?: string) =>
+    usePrisma
+      ? createPrisma().session.updateMany({
+          where: {
+            userId,
+            revokedAt: null,
+            ...(exceptId ? { id: { not: exceptId } } : {}),
+          },
+          data: { revokedAt: new Date() },
+        })
+      : memory.revokeAllSessions(userId, exceptId),
 
   $connect: tryConnectPrisma,
   $disconnect: async () => {

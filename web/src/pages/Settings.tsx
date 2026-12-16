@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { LogOut } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
+import { SecuritySettings } from '@/components/settings/SecuritySettings';
 
 const COUNTRIES = [
   'United States',
@@ -369,6 +370,8 @@ export default function Settings() {
             </CardContent>
           </Card>
         )}
+
+        <SecuritySettings />
 
         <p className="text-center mt-10 text-xs text-gray-500 dark:text-gray-500">
           Educational guidance only — not professional legal, tax, or investment advice.

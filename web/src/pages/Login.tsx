@@ -4,23 +4,49 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { AlertCircle, Mail, Lock, ArrowRight } from 'lucide-react';
+import { AlertCircle, Mail, Lock, ArrowRight, ShieldCheck, KeyRound } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 
 export default function Login() {
-  const { login, isLoading } = useAuth();
+  const { login, verifyMfa, isLoading } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState({ email: '', password: '' });
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [verifying, setVerifying] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      await login(fields.email, fields.password);
+      const res: any = await login(fields.email, fields.password);
+      if (res?.mfaRequired && res.mfaToken) {
+        setMfaToken(res.mfaToken);
+        return;
+      }
       navigate('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Login failed. Please try again.');
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaToken) return;
+    setError(null);
+    setVerifying(true);
+    try {
+      await verifyMfa(
+        mfaToken,
+        useRecovery ? { recoveryCode: code.trim() } : { code: code.trim() }
+      );
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message || 'Verification failed. Please try again.');
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -58,6 +84,59 @@ export default function Login() {
               <CardDescription>Enter your email and password to continue.</CardDescription>
             </CardHeader>
             <CardContent>
+              {mfaToken ? (
+                <form onSubmit={handleVerify} className="space-y-4">
+                  <div className="flex items-start gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/30">
+                    <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-emerald-800 dark:text-emerald-200">
+                      Password accepted. Enter the 6-digit code from your authenticator app
+                      {useRecovery ? ' or a one-time recovery code' : ''} to finish signing in.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-navy-900 dark:text-white">
+                      {useRecovery ? 'Recovery code' : 'Verification code'}
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                      <Input
+                        placeholder={useRecovery ? 'XXXXX-XXXXX' : '123456'}
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        className="pl-10"
+                        autoFocus
+                        autoComplete="one-time-code"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseRecovery((v) => !v);
+                      setCode('');
+                    }}
+                    className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline"
+                  >
+                    {useRecovery
+                      ? 'Use authenticator code instead'
+                      : 'Use a recovery code instead'}
+                  </button>
+                  <Button type="submit" variant="emerald" className="w-full" disabled={verifying || !code.trim()}>
+                    {verifying ? 'Verifying...' : 'Verify & sign in'}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMfaToken(null);
+                      setCode('');
+                      setError(null);
+                    }}
+                    className="w-full text-sm text-gray-500 dark:text-gray-400 hover:underline"
+                  >
+                    Back to sign in
+                  </button>
+                </form>
+              ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-navy-900 dark:text-white">
@@ -108,6 +187,7 @@ export default function Login() {
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </form>
+              )}
             </CardContent>
           </Card>
 

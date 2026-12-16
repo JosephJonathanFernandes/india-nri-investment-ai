@@ -778,5 +778,20 @@ export const openapiSpec = {
         summary: 'Download the CSV import template',
       },
     },
+    '/api/auth/mfa/verify': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Exchange MFA challenge token + TOTP/recovery code for a session',
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['mfaToken'], properties: { mfaToken: { type: 'string' }, code: { type: 'string' }, recoveryCode: { type: 'string' } } } } } },
+        responses: { 200: { description: 'Session issued' }, 401: { $ref: '#/components/schemas/ErrorResponse' } },
+      },
+    },
+    '/api/auth/mfa/status': { get: { tags: ['Authentication'], summary: 'MFA enrollment status and recovery codes remaining', security: [{ bearerAuth: [] }] } },
+    '/api/auth/mfa/setup': { post: { tags: ['Authentication'], summary: 'Start authenticator enrollment (returns secret, otpauth URL, recovery codes)', security: [{ bearerAuth: [] }] } },
+    '/api/auth/mfa/enable': { post: { tags: ['Authentication'], summary: 'Confirm enrollment with a TOTP code', security: [{ bearerAuth: [] }] } },
+    '/api/auth/mfa/disable': { post: { tags: ['Authentication'], summary: 'Disable MFA (password + factor required; other sessions revoked)', security: [{ bearerAuth: [] }] } },
+    '/api/auth/sessions': { get: { tags: ['Authentication'], summary: 'Active sessions for the current user', security: [{ bearerAuth: [] }] } },
+    '/api/auth/sessions/{id}': { delete: { tags: ['Authentication'], summary: 'Revoke one session', security: [{ bearerAuth: [] }] } },
+    '/api/auth/sessions/revoke-all': { post: { tags: ['Authentication'], summary: 'Revoke all sessions except the current one', security: [{ bearerAuth: [] }] } },
   },
 };

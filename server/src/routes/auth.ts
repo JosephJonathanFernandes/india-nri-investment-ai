@@ -5,9 +5,18 @@ import { db } from '../db';
 import {
   generateAccessToken,
   generateRefreshToken,
+  generateMfaToken,
+  verifyMfaToken,
   verifyRefreshToken,
   type TokenPayload,
 } from '../auth';
+import {
+  generateTotpSecret,
+  generateRecoveryCodes,
+  normalizeRecoveryCode,
+  verifyTotp,
+  buildOtpAuthUri,
+} from '../services/totp';
 import { config } from '../config';
 import { validate, apiError } from '../middleware/validation';
 import { rateLimit } from '../middleware/rateLimit';
@@ -75,6 +84,53 @@ function clearAuthCookies(res: any) {
   res.clearCookie('refresh_token', { path: '/api/auth/refresh' });
 }
 
+/** Create a server-side session and issue tokens bound to it. */
+async function issueSession(req: any, res: any, user: any) {
+  const session = await db.createSession({
+    userId: user.id,
+    userAgent: req.headers?.['user-agent'] ?? null,
+    ip: req.ip ?? null,
+  });
+  const payload: TokenPayload = {
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    sid: session.id,
+  };
+  const accessToken = generateAccessToken(payload);
+  const refreshToken = generateRefreshToken(payload);
+  setAuthCookies(res, accessToken, refreshToken);
+  return { accessToken, sessionId: session.id };
+}
+
+function publicUser(user: any) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    emailVerified: user.emailVerified,
+    mfaEnabled: !!user.mfaEnabled,
+  };
+}
+
+/** Verify a TOTP code or a one-time recovery code. Consumes a matched recovery code. */
+async function verifyMfaFactor(user: any, code?: string, recoveryCode?: string): Promise<boolean> {
+  if (code && user.mfaSecret && verifyTotp(user.mfaSecret, code.trim())) return true;
+  if (recoveryCode) {
+    const normalized = normalizeRecoveryCode(recoveryCode);
+    const hashes: string[] = user.mfaRecoveryCodes ?? [];
+    for (let i = 0; i < hashes.length; i++) {
+      if (await bcrypt.compare(normalized, hashes[i])) {
+        const remaining = hashes.filter((_: string, idx: number) => idx !== i);
+        await db.updateUser(user.id, { mfaRecoveryCodes: remaining });
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** POST /api/auth/register */
 router.post('/register', validate(registerSchema), auditLog('REGISTER', 'User'), async (req, res) => {
   const { name, email, password } = req.body as z.infer<typeof registerSchema>;
@@ -107,14 +163,12 @@ router.post('/register', validate(registerSchema), auditLog('REGISTER', 'User'),
     completedOnboarding: false,
   });
 
-  const payload: TokenPayload = { userId: user.id, email: user.email, role: user.role };
-  const accessToken = generateAccessToken(payload);
-  const refreshToken = generateRefreshToken(payload);
-  setAuthCookies(res, accessToken, refreshToken);
+  const { accessToken, sessionId } = await issueSession(req, res, user);
 
   res.status(201).json({
-    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    user: publicUser(user),
     accessToken,
+    sessionId,
   });
 });
 
@@ -160,19 +214,162 @@ router.post('/login', validate(loginSchema), auditLog('LOGIN', 'User'), async (r
     await db.updateUser(user.id, { failedLoginAttempts: 0, lockoutUntil: null });
   }
 
-  const payload: TokenPayload = { userId: user.id, email: user.email, role: user.role };
-  const accessToken = generateAccessToken(payload);
-  const refreshToken = generateRefreshToken(payload);
-  setAuthCookies(res, accessToken, refreshToken);
+  // Second factor required: do not issue session tokens yet.
+  if (user.mfaEnabled) {
+    res.json({
+      mfaRequired: true,
+      mfaToken: generateMfaToken(user.id),
+      user: { id: user.id, email: user.email, name: user.name, role: user.role, mfaEnabled: true },
+    });
+    return;
+  }
+
+  const { accessToken, sessionId } = await issueSession(req, res, user);
 
   res.json({
-    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    user: publicUser(user),
     accessToken,
+    sessionId,
   });
 });
 
+const mfaVerifySchema = z.object({
+  mfaToken: z.string().min(1, 'MFA token is required'),
+  code: z.string().optional(),
+  recoveryCode: z.string().optional(),
+}).refine((v) => !!(v.code || v.recoveryCode), { message: 'Provide a verification code or a recovery code.' });
+
+/** POST /api/auth/mfa/verify - exchange password + factor for a session */
+router.post('/mfa/verify', validate(mfaVerifySchema), auditLog('MFA_VERIFY', 'User'), async (req, res) => {
+  const { mfaToken, code, recoveryCode } = req.body as z.infer<typeof mfaVerifySchema>;
+  const payload = verifyMfaToken(mfaToken);
+  if (!payload) {
+    apiError(res, 401, 'invalid_mfa_token', 'MFA session expired. Please sign in again.');
+    return;
+  }
+  const user = await db.findUserById(payload.userId);
+  if (!user || !user.mfaEnabled) {
+    apiError(res, 401, 'invalid_mfa_token', 'MFA is not enabled for this account.');
+    return;
+  }
+  const ok = await verifyMfaFactor(user, code, recoveryCode);
+  if (!ok) {
+    apiError(res, 401, 'invalid_mfa_code', 'Invalid verification code. Please try again.');
+    return;
+  }
+  const { accessToken, sessionId } = await issueSession(req, res, user);
+  res.json({ user: publicUser(user), accessToken, sessionId });
+});
+
+/** GET /api/auth/mfa/status */
+router.get('/mfa/status', requireAuth, async (req: AuthRequest, res) => {
+  const user = await db.findUserById(req.user!.userId);
+  if (!user) { apiError(res, 404, 'user_not_found', 'User not found.'); return; }
+  res.json({
+    enabled: !!user.mfaEnabled,
+    pendingSetup: !!user.mfaSecret && !user.mfaEnabled,
+    recoveryCodesRemaining: user.mfaRecoveryCodes?.length ?? 0,
+  });
+});
+
+/** POST /api/auth/mfa/setup - start (or restart) authenticator enrollment */
+router.post('/mfa/setup', requireAuth, auditLog('MFA_SETUP', 'User'), async (req: AuthRequest, res) => {
+  const user = await db.findUserById(req.user!.userId);
+  if (!user) { apiError(res, 404, 'user_not_found', 'User not found.'); return; }
+  if (user.mfaEnabled) {
+    apiError(res, 409, 'mfa_already_enabled', 'MFA is already enabled. Disable it before setting up again.');
+    return;
+  }
+  const secret = generateTotpSecret();
+  const recoveryCodes = generateRecoveryCodes(8);
+  const hashed = await Promise.all(recoveryCodes.map((c) => bcrypt.hash(c, 10)));
+  await db.updateUser(user.id, { mfaSecret: secret, mfaEnabled: false, mfaRecoveryCodes: hashed });
+  res.json({
+    secret,
+    otpauthUrl: buildOtpAuthUri(secret, user.email),
+    recoveryCodes,
+    note: 'Save these recovery codes somewhere safe. They are shown once and each works a single time.',
+  });
+});
+
+const mfaEnableSchema = z.object({ code: z.string().min(6, 'Enter the 6-digit code from your authenticator app.') });
+
+/** POST /api/auth/mfa/enable - confirm enrollment with a TOTP code */
+router.post('/mfa/enable', requireAuth, validate(mfaEnableSchema), auditLog('MFA_ENABLE', 'User'), async (req: AuthRequest, res) => {
+  const user = await db.findUserById(req.user!.userId);
+  if (!user) { apiError(res, 404, 'user_not_found', 'User not found.'); return; }
+  if (user.mfaEnabled) { apiError(res, 409, 'mfa_already_enabled', 'MFA is already enabled.'); return; }
+  if (!user.mfaSecret) { apiError(res, 400, 'mfa_setup_required', 'Run MFA setup first.'); return; }
+  const { code } = req.body as z.infer<typeof mfaEnableSchema>;
+  if (!verifyTotp(user.mfaSecret, code.trim())) {
+    apiError(res, 401, 'invalid_mfa_code', 'Invalid verification code. Please try again.');
+    return;
+  }
+  await db.updateUser(user.id, { mfaEnabled: true });
+  res.json({ enabled: true, recoveryCodesRemaining: user.mfaRecoveryCodes?.length ?? 0 });
+});
+
+const mfaDisableSchema = z.object({
+  password: z.string().min(1, 'Password is required to disable MFA.'),
+  code: z.string().optional(),
+  recoveryCode: z.string().optional(),
+}).refine((v) => !!(v.code || v.recoveryCode), { message: 'Provide a verification code or a recovery code.' });
+
+/** POST /api/auth/mfa/disable - password + factor required; other sessions revoked */
+router.post('/mfa/disable', requireAuth, validate(mfaDisableSchema), auditLog('MFA_DISABLE', 'User'), async (req: AuthRequest, res) => {
+  const user = await db.findUserById(req.user!.userId);
+  if (!user) { apiError(res, 404, 'user_not_found', 'User not found.'); return; }
+  if (!user.mfaEnabled) { apiError(res, 409, 'mfa_not_enabled', 'MFA is not enabled.'); return; }
+  const { password, code, recoveryCode } = req.body as z.infer<typeof mfaDisableSchema>;
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    apiError(res, 401, 'invalid_credentials', 'Password is incorrect.');
+    return;
+  }
+  const ok = await verifyMfaFactor(user, code, recoveryCode);
+  if (!ok) { apiError(res, 401, 'invalid_mfa_code', 'Invalid verification code. Please try again.'); return; }
+  await db.updateUser(user.id, { mfaEnabled: false, mfaSecret: null, mfaRecoveryCodes: [] });
+  await db.revokeAllSessions(user.id, req.user!.sessionId);
+  res.json({ enabled: false });
+});
+
+/** GET /api/auth/sessions - active sessions for the current user */
+router.get('/sessions', requireAuth, async (req: AuthRequest, res) => {
+  const sessions = await db.listSessionsByUser(req.user!.userId);
+  const active = (sessions as any[]).filter((s) => !s.revokedAt);
+  res.json({
+    sessions: active.map((s) => ({
+      id: s.id,
+      userAgent: s.userAgent,
+      ip: s.ip,
+      createdAt: s.createdAt,
+      lastSeenAt: s.lastSeenAt,
+      isCurrent: s.id === req.user!.sessionId,
+    })),
+  });
+});
+
+/** DELETE /api/auth/sessions/:id - revoke one session */
+router.delete('/sessions/:id', requireAuth, async (req: AuthRequest, res) => {
+  const session = await db.findSessionById(req.params.id);
+  if (!session || session.userId !== req.user!.userId) {
+    apiError(res, 404, 'not_found', 'Session not found.');
+    return;
+  }
+  await db.revokeSession(session.id);
+  if (session.id === req.user!.sessionId) clearAuthCookies(res);
+  res.json({ ok: true, revoked: session.id });
+});
+
+/** POST /api/auth/sessions/revoke-all - revoke every other session */
+router.post('/sessions/revoke-all', requireAuth, async (req: AuthRequest, res) => {
+  const result: any = await db.revokeAllSessions(req.user!.userId, req.user!.sessionId);
+  const count = typeof result === 'number' ? result : (result?.count ?? 0);
+  res.json({ ok: true, revokedCount: count });
+});
+
 /** POST /api/auth/logout */
-router.post('/logout', optionalAuth, (_req: AuthRequest, res) => {
+router.post('/logout', optionalAuth, async (req: AuthRequest, res) => {
+  if (req.user?.sessionId) await db.revokeSession(req.user.sessionId);
   clearAuthCookies(res);
   res.json({ ok: true, message: 'Signed out.' });
 });
@@ -196,7 +393,21 @@ router.post('/refresh', async (req, res) => {
     return;
   }
 
-  const tokenPayload: TokenPayload = { userId: user.id, email: user.email, role: user.role };
+  if (payload.sid) {
+    const session = await db.findSessionById(payload.sid);
+    if (!session || session.revokedAt) {
+      apiError(res, 401, 'session_revoked', 'This session was revoked. Please sign in again.');
+      return;
+    }
+    await db.touchSession(payload.sid);
+  }
+
+  const tokenPayload: TokenPayload = {
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    sid: payload.sid,
+  };
   const accessToken = generateAccessToken(tokenPayload);
   const newRefreshToken = generateRefreshToken(tokenPayload);
   setAuthCookies(res, accessToken, newRefreshToken);
@@ -222,6 +433,7 @@ router.get('/me', requireAuth, async (req: AuthRequest, res) => {
       name: user.name,
       role: user.role,
       emailVerified: user.emailVerified,
+      mfaEnabled: !!user.mfaEnabled,
     },
     profile,
     onboardingCompleted: profile?.completedOnboarding ?? false,
@@ -240,6 +452,14 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
   const auditLogs = await db.listAuditLogs({ userId, limit: 1000 });
   const conversations = await db.listChatConversations(userId);
   const holdings = await db.listHoldingsByUser(userId);
+  const sessions = (await db.listSessionsByUser(userId)).map((s: any) => ({
+    id: s.id,
+    userAgent: s.userAgent,
+    ip: s.ip,
+    createdAt: s.createdAt,
+    lastSeenAt: s.lastSeenAt,
+    revokedAt: s.revokedAt ?? null,
+  }));
 
   const exportData = {
     exportedAt: new Date().toISOString(),
@@ -249,9 +469,11 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
       name: user?.name,
       role: user?.role,
       emailVerified: user?.emailVerified,
+      mfaEnabled: !!user?.mfaEnabled,
       createdAt: user?.createdAt,
       updatedAt: user?.updatedAt,
     },
+    sessions,
     profile,
     eligibilityChecks: checks,
     checklists,
@@ -278,6 +500,9 @@ router.delete('/account', requireAuth, async (req: AuthRequest, res) => {
   const checklists = await db.listChecklistsByUser(userId);
   const savedInvestments = await db.listSavedInvestmentsByUser(userId);
   const holdings = await db.listHoldingsByUser(userId);
+
+  // Revoke all sessions (MFA secret/recovery codes disappear with the user row)
+  await db.revokeAllSessions(userId);
 
   // Delete holdings
   for (const holding of holdings) {

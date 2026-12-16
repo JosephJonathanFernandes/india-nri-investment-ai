@@ -1,16 +1,24 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../auth';
+import { db } from '../db';
 
 
 export interface AuthRequest extends Request {
-  user?: { userId: string; email: string; role: string };
+  user?: { userId: string; email: string; role: string; sessionId?: string };
+}
+
+/** True when the token's session exists and has not been revoked. */
+async function sessionActive(sessionId?: string): Promise<boolean> {
+  if (!sessionId) return false;
+  const session = await db.findSessionById(sessionId);
+  return !!session && !session.revokedAt;
 }
 
 /**
  * Requires a valid access token (from Authorization: Bearer <token> or
  * httpOnly cookie `access_token`). Populates req.user.
  */
-export function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void {
+export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   const token = extractToken(req);
   if (!token) {
     res
@@ -26,18 +34,40 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     });
     return;
   }
-  req.user = { userId: payload.userId, email: payload.email, role: payload.role };
+  // Tokens without a session (legacy) are rejected once sessions exist;
+  // revoked sessions are always rejected.
+  if (payload.sid && !(await sessionActive(payload.sid))) {
+    res.status(401).json({
+      error: 'session_revoked',
+      message: 'This session was revoked. Please sign in again.',
+    });
+    return;
+  }
+  if (payload.sid) await db.touchSession(payload.sid);
+  req.user = {
+    userId: payload.userId,
+    email: payload.email,
+    role: payload.role,
+    sessionId: payload.sid,
+  };
   next();
 }
 
-export function optionalAuth(req: AuthRequest, res: Response, next: NextFunction): void {
+export async function optionalAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   const token = extractToken(req);
   if (!token) {
     next();
     return;
   }
   const payload = verifyAccessToken(token);
-  if (payload) req.user = { userId: payload.userId, email: payload.email, role: payload.role };
+  if (payload && (!payload.sid || (await sessionActive(payload.sid)))) {
+    req.user = {
+      userId: payload.userId,
+      email: payload.email,
+      role: payload.role,
+      sessionId: payload.sid,
+    };
+  }
   next();
 }
 

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { db } from '../db';
 import { seedDemoData } from '../seed';
 import { createServer } from '../index';
+import { totp } from '../services/totp';
 import type { Server } from 'http';
 
 let server: Server;
@@ -563,14 +564,183 @@ describe('API Integration', () => {
       );
       expect(status).toBe(200);
 
-      // Verify user can no longer access profile
+      // Verify user can no longer access profile (session revoked on deletion)
       const { status: status2 } = await request(
         'GET',
         '/api/auth/me',
         undefined,
         exportUserToken
       );
-      expect(status2).toBe(404);
+      expect(status2).toBe(401);
+    });
+  });
+
+  describe('MFA & Sessions', () => {
+    const MFA_USER = {
+      name: 'MFA User',
+      email: 'mfa@example.com',
+      password: 'MfaP@ssw0rd!',
+    };
+    let mfaToken: string;
+    let mfaSecret: string;
+    let recoveryCodes: string[] = [];
+
+    beforeAll(async () => {
+      const { data } = await request('POST', '/api/auth/register', MFA_USER);
+      mfaToken = data.accessToken;
+    });
+
+    it('should report MFA disabled initially', async () => {
+      const { status, data } = await request('GET', '/api/auth/mfa/status', undefined, mfaToken);
+      expect(status).toBe(200);
+      expect(data.enabled).toBe(false);
+      expect(data.recoveryCodesRemaining).toBe(0);
+    });
+
+    it('should start MFA setup and return a secret + recovery codes', async () => {
+      const { status, data } = await request('POST', '/api/auth/mfa/setup', undefined, mfaToken);
+      expect(status).toBe(200);
+      expect(data.secret).toBeDefined();
+      expect(data.otpauthUrl).toContain('otpauth://totp/');
+      expect(data.recoveryCodes.length).toBe(8);
+      mfaSecret = data.secret;
+      recoveryCodes = data.recoveryCodes;
+    });
+
+    it('should reject enabling with a wrong code', async () => {
+      const { status } = await request(
+        'POST',
+        '/api/auth/mfa/enable',
+        { code: '000000' },
+        mfaToken
+      );
+      expect(status).toBe(401);
+    });
+
+    it('should enable MFA with a valid TOTP code', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/auth/mfa/enable',
+        { code: totp(mfaSecret) },
+        mfaToken
+      );
+      expect(status).toBe(200);
+      expect(data.enabled).toBe(true);
+      expect(data.recoveryCodesRemaining).toBe(8);
+    });
+
+    it('should require the second factor at login', async () => {
+      const { status, data } = await request('POST', '/api/auth/login', {
+        email: MFA_USER.email,
+        password: MFA_USER.password,
+      });
+      expect(status).toBe(200);
+      expect(data.mfaRequired).toBe(true);
+      expect(data.mfaToken).toBeDefined();
+      expect(data.accessToken).toBeUndefined();
+
+      // MFA token alone must not unlock protected routes
+      const me = await request('GET', '/api/auth/me', undefined, data.mfaToken);
+      expect(me.status).toBe(401);
+
+      // Wrong code rejected
+      const bad = await request('POST', '/api/auth/mfa/verify', {
+        mfaToken: data.mfaToken,
+        code: '000000',
+      });
+      expect(bad.status).toBe(401);
+
+      // Correct code issues a session
+      const ok = await request('POST', '/api/auth/mfa/verify', {
+        mfaToken: data.mfaToken,
+        code: totp(mfaSecret),
+      });
+      expect(ok.status).toBe(200);
+      expect(ok.data.accessToken).toBeDefined();
+      mfaToken = ok.data.accessToken;
+    });
+
+    it('should authenticate with a one-time recovery code (consumed)', async () => {
+      const login = await request('POST', '/api/auth/login', {
+        email: MFA_USER.email,
+        password: MFA_USER.password,
+      });
+      const ok = await request('POST', '/api/auth/mfa/verify', {
+        mfaToken: login.data.mfaToken,
+        recoveryCode: recoveryCodes[0],
+      });
+      expect(ok.status).toBe(200);
+
+      // Same recovery code cannot be reused
+      const login2 = await request('POST', '/api/auth/login', {
+        email: MFA_USER.email,
+        password: MFA_USER.password,
+      });
+      const reused = await request('POST', '/api/auth/mfa/verify', {
+        mfaToken: login2.data.mfaToken,
+        recoveryCode: recoveryCodes[0],
+      });
+      expect(reused.status).toBe(401);
+
+      const statusRes = await request('GET', '/api/auth/mfa/status', undefined, ok.data.accessToken);
+      expect(statusRes.data.recoveryCodesRemaining).toBe(7);
+    });
+
+    it('should list sessions and mark the current one', async () => {
+      const { status, data } = await request('GET', '/api/auth/sessions', undefined, mfaToken);
+      expect(status).toBe(200);
+      expect(data.sessions.length).toBeGreaterThan(0);
+      expect(data.sessions.some((s: any) => s.isCurrent)).toBe(true);
+    });
+
+    it('should revoke another session', async () => {
+      // Second login creates another session
+      const login = await request('POST', '/api/auth/login', {
+        email: TEST_USER.email,
+        password: TEST_USER.password,
+      });
+      const otherToken = login.data.accessToken;
+
+      const list = await request('GET', '/api/auth/sessions', undefined, authToken);
+      const other = list.data.sessions.find((s: any) => !s.isCurrent);
+      // Test user's sessions live under their own user id; use MFA user's own second session instead
+      const mfaLogin = await request('POST', '/api/auth/login', {
+        email: MFA_USER.email,
+        password: MFA_USER.password,
+      });
+      const mfa2 = await request('POST', '/api/auth/mfa/verify', {
+        mfaToken: mfaLogin.data.mfaToken,
+        code: totp(mfaSecret),
+      });
+      const mfaSessions = await request('GET', '/api/auth/sessions', undefined, mfaToken);
+      const victim = mfa2.data.sessionId;
+      expect(mfaSessions.data.sessions.some((s: any) => s.id === victim)).toBe(true);
+
+      const revoked = await request('DELETE', `/api/auth/sessions/${victim}`, undefined, mfaToken);
+      expect(revoked.status).toBe(200);
+
+      const victimMe = await request('GET', '/api/auth/me', undefined, mfa2.data.accessToken);
+      expect(victimMe.status).toBe(401);
+      expect(otherToken).toBeDefined();
+      void other;
+    });
+
+    it('should disable MFA with password + code and revoke other sessions', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/auth/mfa/disable',
+        { password: MFA_USER.password, code: totp(mfaSecret) },
+        mfaToken
+      );
+      expect(status).toBe(200);
+      expect(data.enabled).toBe(false);
+
+      const login = await request('POST', '/api/auth/login', {
+        email: MFA_USER.email,
+        password: MFA_USER.password,
+      });
+      expect(login.data.accessToken).toBeDefined();
+      expect(login.data.mfaRequired).toBeUndefined();
     });
   });
 

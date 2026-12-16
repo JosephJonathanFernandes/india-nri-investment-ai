@@ -17,7 +17,13 @@ import {
   isLoggedIn,
 } from '../lib/auth';
 
-type User = { id: string; email: string; name?: string | null; role: string };
+type User = {
+  id: string;
+  email: string;
+  name?: string | null;
+  role: string;
+  mfaEnabled?: boolean;
+};
 type Profile = any;
 
 type AuthContextType = {
@@ -26,7 +32,11 @@ type AuthContextType = {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<any>;
+  verifyMfa: (
+    mfaToken: string,
+    factor: { code?: string; recoveryCode?: string }
+  ) => Promise<void>;
   register: (data: { name: string; email: string; password: string }) => Promise<void>;
   logout: () => void;
   fetchProfile: () => Promise<void>;
@@ -51,11 +61,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res: any = await api.post('/auth/login', { email, password });
+    // MFA-enabled accounts get a challenge token instead of a session.
+    if (res.mfaRequired) return res;
     setToken(res.accessToken);
     setUserState(res.user);
     setUser(res.user);
     await fetchProfile();
+    return res;
   }, []);
+
+  const verifyMfa = useCallback(
+    async (mfaToken: string, factor: { code?: string; recoveryCode?: string }) => {
+      const res: any = await api.post('/auth/mfa/verify', { mfaToken, ...factor });
+      setToken(res.accessToken);
+      setUserState(res.user);
+      setUser(res.user);
+      await fetchProfile();
+    },
+    []
+  );
 
   const register = useCallback(async (data: { name: string; email: string; password: string }) => {
     const res: any = await api.post('/auth/register', data);
@@ -97,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!getToken(),
         isLoading,
         login,
+        verifyMfa,
         register,
         logout,
         fetchProfile,

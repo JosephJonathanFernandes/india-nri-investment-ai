@@ -71,7 +71,8 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Capital Gains & Repatriation Report** | Multi-lot STCG/LTCG classification with versioned illustrative rates, TDS netting, DTAA documents, repatriation checklist and PDF export |
 | **Portfolio Tracker** | Broker CSV import with per-row error reporting, holdings CRUD, inline price updates, allocation by asset/account type, money-weighted return (XIRR) |
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
-| **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization |
+| **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization, account lockout, CSRF tokens |
+| **MFA & Sessions** | Optional TOTP authenticator login (RFC 6238, recovery codes), server-side sessions with revoke-all / per-device revocation, logout revokes the session |
 
 ---
 
@@ -180,6 +181,7 @@ nri-investment-simplifier/
 | `Notification` | In-app alerts (rule changes) with read state |
 | `RuleReport` | User-flagged rules awaiting admin review |
 | `Holding` | Portfolio holdings (units, cost, price, account type, purchase date) |
+| `Session` | Server-side login sessions bound to tokens (revocable, tracks device/IP/last-seen) |
 | `Checklist` / `ChecklistItem` | Conditional document checklists |
 | `SavedInvestment` | User-saved investment options |
 | `RegulatoryUpdate` | Admin-published regulatory announcements |
@@ -296,7 +298,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (98 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (112 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -315,6 +317,14 @@ Tests cover:
 | `/api/auth/register` | POST | Register user | Public |
 | `/api/auth/login` | POST | Login (sets httpOnly cookies) | Public |
 | `/api/auth/me` | GET | Current user + profile | Required |
+| `/api/auth/mfa/verify` | POST | Exchange password challenge + TOTP/recovery code for a session | MFA token |
+| `/api/auth/mfa/status` | GET | MFA enrollment status | Required |
+| `/api/auth/mfa/setup` | POST | Start authenticator enrollment (secret + recovery codes) | Required |
+| `/api/auth/mfa/enable` | POST | Confirm enrollment with a TOTP code | Required |
+| `/api/auth/mfa/disable` | POST | Disable MFA (password + factor required) | Required |
+| `/api/auth/sessions` | GET | Active sessions (marks current device) | Required |
+| `/api/auth/sessions/:id` | DELETE | Revoke one session | Required (owner) |
+| `/api/auth/sessions/revoke-all` | POST | Revoke all other sessions | Required |
 | `/api/profile` | GET/PUT | User profile | Required (owner) |
 | `/api/eligibility/check` | POST | Run eligibility check | Optional |
 | `/api/eligibility/simulate` | POST | Compare up to 5 hypothetical profiles | Optional |
