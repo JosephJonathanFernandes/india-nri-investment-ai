@@ -80,6 +80,31 @@ interface StoreSession {
   lastSeenAt: Date;
   revokedAt?: Date | null;
 }
+interface StoreGoal {
+  id: string;
+  userId: string;
+  name: string;
+  targetAmount: number;
+  currentAmount: number;
+  monthlyContribution: number;
+  expectedReturnPct: number;
+  targetDate: Date;
+  notes?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+interface StoreFamilyProfile {
+  id: string;
+  ownerUserId: string;
+  name: string;
+  relationship: string;
+  countryOfResidence: string;
+  residencyStatus: string;
+  dateOfBirth?: Date | null;
+  notes?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
 interface StoreUserProfile {
   id: string;
   userId: string;
@@ -307,6 +332,8 @@ class MemoryDb {
   ruleReports = new Map<string, StoreRuleReport>();
   holdings = new Map<string, StoreHolding>();
   sessions = new Map<string, StoreSession>();
+  goals = new Map<string, StoreGoal>();
+  familyProfiles = new Map<string, StoreFamilyProfile>();
 
   // ---- User ----
   async createUser(data: Partial<StoreUser>): Promise<StoreUser> {
@@ -1083,6 +1110,88 @@ class MemoryDb {
     }
     return count;
   }
+
+  // ---- Goal ----
+  async createGoal(data: Partial<StoreGoal>): Promise<StoreGoal> {
+    const id = data.id || uid();
+    const goal: StoreGoal = {
+      id,
+      userId: data.userId!,
+      name: data.name!,
+      targetAmount: data.targetAmount!,
+      currentAmount: data.currentAmount ?? 0,
+      monthlyContribution: data.monthlyContribution ?? 0,
+      expectedReturnPct: data.expectedReturnPct ?? 12,
+      targetDate: data.targetDate!,
+      notes: data.notes ?? null,
+      createdAt: data.createdAt ?? now(),
+      updatedAt: now(),
+    };
+    this.goals.set(id, goal);
+    return { ...goal };
+  }
+  async listGoalsByUser(userId: string): Promise<StoreGoal[]> {
+    return [...this.goals.values()]
+      .filter((g) => g.userId === userId)
+      .sort((a, b) => a.targetDate.getTime() - b.targetDate.getTime())
+      .map((g) => ({ ...g }));
+  }
+  async findGoalById(id: string): Promise<StoreGoal | null> {
+    const found = this.goals.get(id);
+    return found ? { ...found } : null;
+  }
+  async updateGoal(id: string, data: Partial<StoreGoal>): Promise<StoreGoal | null> {
+    const existing = this.goals.get(id);
+    if (!existing) return null;
+    const updated: StoreGoal = { ...existing, ...data, id, updatedAt: now() };
+    this.goals.set(id, updated);
+    return { ...updated };
+  }
+  async deleteGoal(id: string): Promise<boolean> {
+    return this.goals.delete(id);
+  }
+
+  // ---- FamilyProfile ----
+  async createFamilyProfile(data: Partial<StoreFamilyProfile>): Promise<StoreFamilyProfile> {
+    const id = data.id || uid();
+    const profile: StoreFamilyProfile = {
+      id,
+      ownerUserId: data.ownerUserId!,
+      name: data.name!,
+      relationship: data.relationship!,
+      countryOfResidence: data.countryOfResidence!,
+      residencyStatus: data.residencyStatus!,
+      dateOfBirth: data.dateOfBirth ?? null,
+      notes: data.notes ?? null,
+      createdAt: data.createdAt ?? now(),
+      updatedAt: now(),
+    };
+    this.familyProfiles.set(id, profile);
+    return { ...profile };
+  }
+  async listFamilyProfilesByOwner(ownerUserId: string): Promise<StoreFamilyProfile[]> {
+    return [...this.familyProfiles.values()]
+      .filter((p) => p.ownerUserId === ownerUserId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((p) => ({ ...p }));
+  }
+  async findFamilyProfileById(id: string): Promise<StoreFamilyProfile | null> {
+    const found = this.familyProfiles.get(id);
+    return found ? { ...found } : null;
+  }
+  async updateFamilyProfile(
+    id: string,
+    data: Partial<StoreFamilyProfile>
+  ): Promise<StoreFamilyProfile | null> {
+    const existing = this.familyProfiles.get(id);
+    if (!existing) return null;
+    const updated: StoreFamilyProfile = { ...existing, ...data, id, updatedAt: now() };
+    this.familyProfiles.set(id, updated);
+    return { ...updated };
+  }
+  async deleteFamilyProfile(id: string): Promise<boolean> {
+    return this.familyProfiles.delete(id);
+  }
 }
 
 const memory = new MemoryDb();
@@ -1108,6 +1217,8 @@ export type {
   StoreRuleReport,
   StoreHolding,
   StoreSession,
+  StoreGoal,
+  StoreFamilyProfile,
 };
 
 // ---------------------------------------------------------------------------
@@ -1469,6 +1580,45 @@ export const db = {
           data: { revokedAt: new Date() },
         })
       : memory.revokeAllSessions(userId, exceptId),
+
+  // Goal
+  createGoal: (data: any) =>
+    usePrisma ? createPrisma().goal.create({ data }) : memory.createGoal(data),
+  listGoalsByUser: (userId: string) =>
+    usePrisma
+      ? createPrisma().goal.findMany({ where: { userId }, orderBy: { targetDate: 'asc' } })
+      : memory.listGoalsByUser(userId),
+  findGoalById: (id: string) =>
+    usePrisma ? createPrisma().goal.findUnique({ where: { id } }) : memory.findGoalById(id),
+  updateGoal: (id: string, data: any) =>
+    usePrisma ? createPrisma().goal.update({ where: { id }, data }) : memory.updateGoal(id, data),
+  deleteGoal: (id: string) =>
+    usePrisma ? createPrisma().goal.delete({ where: { id } }) : memory.deleteGoal(id),
+
+  // FamilyProfile
+  createFamilyProfile: (data: any) =>
+    usePrisma
+      ? createPrisma().familyProfile.create({ data })
+      : memory.createFamilyProfile(data),
+  listFamilyProfilesByOwner: (ownerUserId: string) =>
+    usePrisma
+      ? createPrisma().familyProfile.findMany({
+          where: { ownerUserId },
+          orderBy: { createdAt: 'asc' },
+        })
+      : memory.listFamilyProfilesByOwner(ownerUserId),
+  findFamilyProfileById: (id: string) =>
+    usePrisma
+      ? createPrisma().familyProfile.findUnique({ where: { id } })
+      : memory.findFamilyProfileById(id),
+  updateFamilyProfile: (id: string, data: any) =>
+    usePrisma
+      ? createPrisma().familyProfile.update({ where: { id }, data })
+      : memory.updateFamilyProfile(id, data),
+  deleteFamilyProfile: (id: string) =>
+    usePrisma
+      ? createPrisma().familyProfile.delete({ where: { id } })
+      : memory.deleteFamilyProfile(id),
 
   $connect: tryConnectPrisma,
   $disconnect: async () => {

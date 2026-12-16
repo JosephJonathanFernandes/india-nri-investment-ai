@@ -793,5 +793,22 @@ export const openapiSpec = {
     '/api/auth/sessions': { get: { tags: ['Authentication'], summary: 'Active sessions for the current user', security: [{ bearerAuth: [] }] } },
     '/api/auth/sessions/{id}': { delete: { tags: ['Authentication'], summary: 'Revoke one session', security: [{ bearerAuth: [] }] } },
     '/api/auth/sessions/revoke-all': { post: { tags: ['Authentication'], summary: 'Revoke all sessions except the current one', security: [{ bearerAuth: [] }] } },
+    '/api/goals': {
+      get: { tags: ['Goals'], summary: 'List goals with projections and eligibility previews', security: [{ bearerAuth: [] }] },
+      post: { tags: ['Goals'], summary: 'Create a goal', security: [{ bearerAuth: [] }] },
+    },
+    '/api/goals/{id}': {
+      get: { tags: ['Goals'], summary: 'Goal detail with projection', security: [{ bearerAuth: [] }] },
+      put: { tags: ['Goals'], summary: 'Update a goal', security: [{ bearerAuth: [] }] },
+      delete: { tags: ['Goals'], summary: 'Delete a goal', security: [{ bearerAuth: [] }] },
+    },
+    '/api/family': {
+      get: { tags: ['Family'], summary: 'List family eligibility profiles', security: [{ bearerAuth: [] }] },
+      post: { tags: ['Family'], summary: 'Add a family profile', security: [{ bearerAuth: [] }] },
+    },
+    '/api/family/{id}': {
+      put: { tags: ['Family'], summary: 'Update a family profile', security: [{ bearerAuth: [] }] },
+      delete: { tags: ['Family'], summary: 'Delete a family profile', security: [{ bearerAuth: [] }] },
+    },
   },
 };

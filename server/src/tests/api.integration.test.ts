@@ -744,6 +744,108 @@ describe('API Integration', () => {
     });
   });
 
+  describe('Goals & Family Profiles', () => {
+    let goalId: string;
+    let familyId: string;
+
+    it('should require authentication', async () => {
+      expect((await request('GET', '/api/goals')).status).toBe(401);
+      expect((await request('GET', '/api/family')).status).toBe(401);
+    });
+
+    it('should create a goal with a projection and eligibility preview', async () => {
+      const future = new Date(Date.now() + 10 * 365 * 86400000).toISOString();
+      const { status, data } = await request(
+        'POST',
+        '/api/goals',
+        {
+          name: 'Retirement corpus',
+          targetAmount: 10000000,
+          currentAmount: 500000,
+          monthlyContribution: 30000,
+          expectedReturnPct: 12,
+          targetDate: future,
+        },
+        authToken
+      );
+      expect(status).toBe(201);
+      goalId = data.goal.id;
+      expect(data.goal.projection.requiredMonthlyContribution).toBeGreaterThan(0);
+      expect(data.goal.projection.horizonLabel).toBe('LONG');
+      // Test user profile is United States / NRI
+      expect(data.goal.eligibilityPreview?.length).toBeGreaterThan(0);
+      expect(data.goal.suggestedCategories).toContain('Indian Mutual Funds');
+    });
+
+    it('should list goals', async () => {
+      const { status, data } = await request('GET', '/api/goals', undefined, authToken);
+      expect(status).toBe(200);
+      expect(data.goals.length).toBe(1);
+    });
+
+    it('should update a goal', async () => {
+      const { status, data } = await request(
+        'PUT',
+        `/api/goals/${goalId}`,
+        { monthlyContribution: 45000 },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.goal.monthlyContribution).toBe(45000);
+    });
+
+    it('should reject another user\'s goal', async () => {
+      const login = await request('POST', '/api/auth/login', {
+        email: 'other@example.com',
+        password: 'Password123!',
+      });
+      const { status } = await request('GET', `/api/goals/${goalId}`, undefined, login.data.accessToken);
+      expect(status).toBe(403);
+    });
+
+    it('should create a family profile', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/family',
+        {
+          name: 'Anita Spouse',
+          relationship: 'Spouse',
+          countryOfResidence: 'United Kingdom',
+          residencyStatus: 'OCI',
+          dateOfBirth: '1992-05-10',
+        },
+        authToken
+      );
+      expect(status).toBe(201);
+      familyId = data.profile.id;
+      expect(data.profile.relationship).toBe('Spouse');
+    });
+
+    it('should update and delete a family profile', async () => {
+      const updated = await request(
+        'PUT',
+        `/api/family/${familyId}`,
+        { countryOfResidence: 'Canada' },
+        authToken
+      );
+      expect(updated.status).toBe(200);
+      expect(updated.data.profile.countryOfResidence).toBe('Canada');
+
+      const del = await request('DELETE', `/api/family/${familyId}`, undefined, authToken);
+      expect(del.status).toBe(200);
+
+      const list = await request('GET', '/api/family', undefined, authToken);
+      expect(list.data.profiles.length).toBe(0);
+    });
+
+    it('should delete a goal', async () => {
+      const { status } = await request('DELETE', `/api/goals/${goalId}`, undefined, authToken);
+      expect(status).toBe(200);
+      const list = await request('GET', '/api/goals', undefined, authToken);
+      expect(list.data.goals.length).toBe(0);
+    });
+  });
+
   describe('Admin Endpoints', () => {
     let adminToken: string;
 

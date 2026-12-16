@@ -452,6 +452,8 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
   const auditLogs = await db.listAuditLogs({ userId, limit: 1000 });
   const conversations = await db.listChatConversations(userId);
   const holdings = await db.listHoldingsByUser(userId);
+  const goals = await db.listGoalsByUser(userId);
+  const familyProfiles = await db.listFamilyProfilesByOwner(userId);
   const sessions = (await db.listSessionsByUser(userId)).map((s: any) => ({
     id: s.id,
     userAgent: s.userAgent,
@@ -481,6 +483,8 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
     auditLogs,
     conversations,
     holdings,
+    goals,
+    familyProfiles,
   };
 
   res.setHeader('Content-Type', 'application/json');
@@ -507,6 +511,14 @@ router.delete('/account', requireAuth, async (req: AuthRequest, res) => {
   // Delete holdings
   for (const holding of holdings) {
     await db.deleteHolding(holding.id);
+  }
+
+  // Delete goals and family profiles
+  for (const goal of await db.listGoalsByUser(userId)) {
+    await db.deleteGoal(goal.id);
+  }
+  for (const member of await db.listFamilyProfilesByOwner(userId)) {
+    await db.deleteFamilyProfile(member.id);
   }
 
   // Delete saved investments

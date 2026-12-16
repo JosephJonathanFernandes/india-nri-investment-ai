@@ -24,6 +24,8 @@ import notificationRoutes from './routes/notifications';
 import capitalGainsRoutes from './routes/capitalGains';
 import complianceRoutes from './routes/compliance';
 import portfolioRoutes from './routes/portfolio';
+import goalRoutes from './routes/goals';
+import familyRoutes from './routes/family';
 import { validateCsrfToken } from './middleware/csrf';
 import { rateLimitMiddleware } from './middleware/rateLimit';
 import { openapiSpec } from './openapi';
@@ -262,6 +264,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/capital-gains', capitalGainsRoutes);
 app.use('/api/compliance', complianceRoutes);
 app.use('/api/portfolio', portfolioRoutes);
+app.use('/api/goals', goalRoutes);
+app.use('/api/family', familyRoutes);
 
 // ---------------------------------------------------------------------------
 // Sentry error handler (must be before other error handlers)

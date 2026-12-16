@@ -30,6 +30,8 @@ model User {
   ruleReports       RuleReport[]
   holdings          Holding[]
   sessions          Session[]
+  goals             Goal[]
+  familyProfiles    FamilyProfile[]
 }
 
 model UserProfile {
@@ -343,4 +345,37 @@ model Session {
   revokedAt  DateTime?
 
   @@index([userId])
+}
+
+model Goal {
+  id                  String   @id @default(uuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String
+  targetAmount        Float
+  currentAmount       Float    @default(0)
+  monthlyContribution Float    @default(0)
+  expectedReturnPct   Float    @default(12)
+  targetDate          DateTime
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model FamilyProfile {
+  id                 String    @id @default(uuid())
+  ownerUserId        String
+  owner              User      @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  name               String
+  relationship       String
+  countryOfResidence String
+  residencyStatus    String
+  dateOfBirth        DateTime?
+  notes              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([ownerUserId])
 }

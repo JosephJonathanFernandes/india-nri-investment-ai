@@ -70,6 +70,8 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Compliance Calendar** | Next 12 months of Indian tax/reporting deadlines personalized to your profile, event-driven obligations (15CA/15CB, TRC), .ics export and Google Calendar links |
 | **Capital Gains & Repatriation Report** | Multi-lot STCG/LTCG classification with versioned illustrative rates, TDS netting, DTAA documents, repatriation checklist and PDF export |
 | **Portfolio Tracker** | Broker CSV import with per-row error reporting, holdings CRUD, inline price updates, allocation by asset/account type, money-weighted return (XIRR) |
+| **Goal Planner** | Target corpus + date → required monthly contribution, projected corpus and progress; horizon-based category suggestions with a live eligibility preview for your profile |
+| **Family Profiles** | Separate eligibility profile per family member (spouse/parents/children) with one-click deep links into the scenario simulator |
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization, account lockout, CSRF tokens |
 | **MFA & Sessions** | Optional TOTP authenticator login (RFC 6238, recovery codes), server-side sessions with revoke-all / per-device revocation, logout revokes the session |
@@ -182,6 +184,8 @@ nri-investment-simplifier/
 | `RuleReport` | User-flagged rules awaiting admin review |
 | `Holding` | Portfolio holdings (units, cost, price, account type, purchase date) |
 | `Session` | Server-side login sessions bound to tokens (revocable, tracks device/IP/last-seen) |
+| `Goal` | Savings goals with target, contributions and assumed return (projection computed on read) |
+| `FamilyProfile` | Managed eligibility profile for a family member (no credentials) |
 | `Checklist` / `ChecklistItem` | Conditional document checklists |
 | `SavedInvestment` | User-saved investment options |
 | `RegulatoryUpdate` | Admin-published regulatory announcements |
@@ -298,7 +302,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (112 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (126 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -349,6 +353,10 @@ Tests cover:
 | `/api/portfolio/holdings/:id` | PUT/DELETE | Update price / delete holding | Required (owner) |
 | `/api/portfolio/import` | POST | Import holdings from CSV text | Required |
 | `/api/portfolio/template` | GET | CSV template download | Public |
+| `/api/goals` | GET/POST | Goals with projection + eligibility preview | Required |
+| `/api/goals/:id` | GET/PUT/DELETE | Goal detail / update / delete | Required (owner) |
+| `/api/family` | GET/POST | Family eligibility profiles | Required |
+| `/api/family/:id` | PUT/DELETE | Update / delete family profile | Required (owner) |
 | `/api/saved-investments` | GET/POST/DELETE | Saved investments | Required |
 | `/api/admin/unresolved-checks` | GET | Unresolved cases | Admin |
 | `/api/admin/rule-reports` | GET/PUT | Review user rule reports | Admin |

@@ -40,6 +40,8 @@ const secondaryLinks = [
   { name: 'Compliance Calendar', href: '/calendar' },
   { name: 'Capital Gains Report', href: '/capital-gains' },
   { name: 'Portfolio Tracker', href: '/portfolio' },
+  { name: 'Goal Planner', href: '/goals' },
+  { name: 'Family Profiles', href: '/family' },
 ];
 
 export function Navbar() {

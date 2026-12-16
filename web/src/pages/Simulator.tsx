@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -25,14 +25,21 @@ let nextScenarioId = 3;
 export default function Simulator() {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefill = {
+    label: searchParams.get('label') || '',
+    country: searchParams.get('country') || '',
+    residency: searchParams.get('residency') || '',
+  };
+  const hasPrefill = !!(prefill.country || prefill.residency);
   const [categories, setCategories] = useState<string[]>([]);
-  const [category, setCategory] = useState('Indian Mutual Funds');
+  const [category, setCategory] = useState(searchParams.get('category') || 'Indian Mutual Funds');
   const [scenarios, setScenarios] = useState<Scenario[]>([
     {
       id: 1,
-      label: 'Current profile',
-      country: profile?.countryOfResidence || 'United States',
-      residency: profile?.residencyStatus || 'NRI',
+      label: prefill.label || 'Current profile',
+      country: prefill.country || profile?.countryOfResidence || 'United States',
+      residency: prefill.residency || profile?.residencyStatus || 'NRI',
       repatriation: '',
     },
     { id: 2, label: 'Alternative', country: 'United Arab Emirates', residency: 'NRI', repatriation: '' },
@@ -49,9 +56,10 @@ export default function Simulator() {
       .catch(() => {});
   }, []);
 
-  // Once the profile loads, reflect it in the first scenario if untouched.
+  // Once the profile loads, reflect it in the first scenario if untouched
+  // (and no family-profile deep link prefilled it).
   useEffect(() => {
-    if (!profile?.countryOfResidence) return;
+    if (!profile?.countryOfResidence || hasPrefill) return;
     setScenarios((prev) =>
       prev.map((s) =>
         s.id === 1 && s.country === 'United States' && s.residency === 'NRI'
