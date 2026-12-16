@@ -667,5 +667,77 @@ export const openapiSpec = {
         security: [{ bearerAuth: [] }],
       },
     },
+    '/api/capital-gains/report': {
+      post: {
+        tags: ['Tax'],
+        summary: 'Multi-lot capital gains classification with illustrative tax and repatriation checklist',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['lots'],
+                properties: {
+                  lots: {
+                    type: 'array',
+                    maxItems: 50,
+                    items: {
+                      type: 'object',
+                      required: [
+                        'assetType',
+                        'purchaseValue',
+                        'saleValue',
+                        'purchaseDate',
+                        'saleDate',
+                      ],
+                      properties: {
+                        label: { type: 'string' },
+                        assetType: {
+                          type: 'string',
+                          enum: [
+                            'EQUITY_MF',
+                            'LISTED_EQUITY',
+                            'DEBT_MF',
+                            'PROPERTY',
+                            'FIXED_DEPOSIT',
+                            'OTHER',
+                          ],
+                        },
+                        purchaseValue: { type: 'number' },
+                        saleValue: { type: 'number' },
+                        purchaseDate: { type: 'string', format: 'date' },
+                        saleDate: { type: 'string', format: 'date' },
+                        expenses: { type: 'number' },
+                        tdsPaid: { type: 'number' },
+                      },
+                    },
+                  },
+                  countryOfTaxResidence: { type: 'string' },
+                  financialYear: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Report with per-lot results, totals, DTAA and repatriation sections' },
+          400: { $ref: '#/components/schemas/ErrorResponse' },
+        },
+      },
+    },
+    '/api/compliance/calendar': {
+      get: {
+        tags: ['Tax'],
+        summary: 'Next 12 months of Indian tax/reporting deadlines plus event-driven obligations',
+        parameters: [
+          { name: 'residencyStatus', in: 'query', schema: { type: 'string' } },
+          { name: 'countryOfResidence', in: 'query', schema: { type: 'string' } },
+        ],
+        responses: {
+          200: { description: 'Dated events (sorted) and event-driven checklist' },
+        },
+      },
+    },
   },
 };

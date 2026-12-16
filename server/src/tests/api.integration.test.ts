@@ -949,4 +949,68 @@ describe('API Integration', () => {
       expect(resolved.data.report.status).toBe('RESOLVED');
     });
   });
+
+  describe('Capital Gains & Compliance Calendar', () => {
+    it('should build a capital gains report', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/capital-gains/report',
+        {
+          lots: [
+            {
+              assetType: 'EQUITY_MF',
+              purchaseValue: 500000,
+              saleValue: 800000,
+              purchaseDate: '2020-01-01',
+              saleDate: '2022-06-01',
+              tdsPaid: 10000,
+            },
+          ],
+          countryOfTaxResidence: 'United States',
+        },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.report.totals.longTermEquityGains).toBe(300000);
+      expect(data.report.totals.estimatedTax).toBeGreaterThan(0);
+      expect(data.report.repatriation.documents.length).toBeGreaterThan(0);
+      expect(data.version).toContain('illustrative');
+    });
+
+    it('should reject invalid capital gains input', async () => {
+      const { status } = await request('POST', '/api/capital-gains/report', {
+        lots: [
+          {
+            assetType: 'EQUITY_MF',
+            purchaseValue: -1,
+            saleValue: 100,
+            purchaseDate: '2020-01-01',
+            saleDate: '2022-01-01',
+          },
+        ],
+      });
+      expect(status).toBe(400);
+    });
+
+    it('should return a compliance calendar for anonymous users', async () => {
+      const { status, data } = await request('GET', '/api/compliance/calendar');
+      expect(status).toBe(200);
+      expect(data.events.length).toBeGreaterThan(0);
+      expect(data.eventDriven.length).toBeGreaterThan(0);
+      expect(data.disclaimer).toBeDefined();
+    });
+
+    it('should personalize the calendar for a signed-in profile', async () => {
+      const { status, data } = await request(
+        'GET',
+        '/api/compliance/calendar',
+        undefined,
+        authToken
+      );
+      expect(status).toBe(200);
+      // Test User's profile is United States / NRI from the profile tests.
+      expect(data.eventDriven.some((e: any) => e.id === 'nre-nro-check')).toBe(true);
+      expect(data.eventDriven.some((e: any) => e.id === 'foreign-tax-credit')).toBe(true);
+    });
+  });
 });

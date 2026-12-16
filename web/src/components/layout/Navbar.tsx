@@ -37,6 +37,8 @@ const secondaryLinks = [
   { name: 'Scenario Simulator', href: '/simulator' },
   { name: 'Rule Explorer', href: '/rules' },
   { name: 'Regulatory Alerts', href: '/alerts' },
+  { name: 'Compliance Calendar', href: '/calendar' },
+  { name: 'Capital Gains Report', href: '/capital-gains' },
 ];
 
 export function Navbar() {

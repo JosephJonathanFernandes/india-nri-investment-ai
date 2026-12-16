@@ -67,6 +67,8 @@ Helps NRIs understand which investments in India may be available to them based 
 | **What-if Scenario Simulator** | Compare up to 4 profiles (country / residency / repatriation) side by side against the same deterministic engine; highlights divergent outcomes |
 | **Rule Explorer** | Public, filterable browser of published rules with sources, verification dates and versions; users can flag outdated rules into the admin review queue |
 | **Verdict Explainability** | "Why this verdict?" panel showing the matched rule chain, conflicts between rules, and which inputs would sharpen the result |
+| **Compliance Calendar** | Next 12 months of Indian tax/reporting deadlines personalized to your profile, event-driven obligations (15CA/15CB, TRC), .ics export and Google Calendar links |
+| **Capital Gains & Repatriation Report** | Multi-lot STCG/LTCG classification with versioned illustrative rates, TDS netting, DTAA documents, repatriation checklist and PDF export |
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization |
 
@@ -292,7 +294,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (66 tests: rules engine + API integration, all passing)
+npm test          # Vitest (83 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -328,6 +330,8 @@ Tests cover:
 | `/api/checklists` | GET/POST | User checklists | Required |
 | `/api/checklists/:id/items` | POST/PUT/DELETE | Checklist items | Required |
 | `/api/tax/estimate` | POST | Illustrative tax estimate | Optional |
+| `/api/capital-gains/report` | POST | Multi-lot capital gains + repatriation report | Optional |
+| `/api/compliance/calendar` | GET | Personalized compliance deadlines | Optional |
 | `/api/saved-investments` | GET/POST/DELETE | Saved investments | Required |
 | `/api/admin/unresolved-checks` | GET | Unresolved cases | Admin |
 | `/api/admin/rule-reports` | GET/PUT | Review user rule reports | Admin |

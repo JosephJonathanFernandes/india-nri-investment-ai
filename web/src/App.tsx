@@ -22,6 +22,8 @@ import AdminPanel from '@/pages/Admin';
 import Simulator from '@/pages/Simulator';
 import RuleExplorer from '@/pages/RuleExplorer';
 import Alerts from '@/pages/Alerts';
+import ComplianceCalendar from '@/pages/ComplianceCalendar';
+import CapitalGains from '@/pages/CapitalGains';
 import { Navbar } from '@/components/layout/Navbar';
 
 const Protected = ({ children }: { children: React.ReactNode }) => {
@@ -47,6 +49,8 @@ export default function App() {
             <Route path="/simulator" element={<Simulator />} />
             <Route path="/rules" element={<RuleExplorer />} />
             <Route path="/alerts" element={<Alerts />} />
+            <Route path="/calendar" element={<ComplianceCalendar />} />
+            <Route path="/capital-gains" element={<CapitalGains />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/checklist" element={<Checklist />} />
             <Route path="/comparison" element={<Comparison />} />
