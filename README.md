@@ -309,7 +309,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (152 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (153 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:

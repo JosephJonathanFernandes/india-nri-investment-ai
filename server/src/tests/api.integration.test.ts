@@ -1046,6 +1046,18 @@ DATE OF BIRTH 12/05/1990`;
     });
   });
 
+  describe('Async Error Forwarding', () => {
+    it('forwards async route rejections to the error handler (no crash)', async () => {
+      const { status, data } = await request('GET', '/api/__test__/async-boom');
+      expect(status).toBe(503);
+      expect(data.message).toContain('intentional async boom');
+
+      // Server is still alive and serving after the throw.
+      const health = await request('GET', '/api/health');
+      expect(health.status).toBe(200);
+    });
+  });
+
   describe('Admin Endpoints', () => {
     let adminToken: string;
 

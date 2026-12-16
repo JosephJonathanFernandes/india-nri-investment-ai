@@ -1,3 +1,6 @@
+// Must be first: patches Express 4's Layer so rejected async handlers are
+// forwarded to the global error middleware instead of crashing the process.
+import 'express-async-errors';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -280,6 +283,14 @@ if (config.sentryDsn) {
   app.use(Sentry.Handlers.errorHandler());
 }
 
+// Test-only route proving async rejections reach the error handler (instead
+// of crashing the process). Registered only when NODE_ENV=test.
+if (config.nodeEnv === 'test') {
+  app.get('/api/__test__/async-boom', async () => {
+    throw Object.assign(new Error('intentional async boom'), { status: 503 });
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 404
 // ---------------------------------------------------------------------------
@@ -319,6 +330,20 @@ export function createServer(port: number = config.port) {
     }
     const addr = server.address() as { port: number };
     logger.info('Server started', { port: addr.port, env: config.nodeEnv });
+  });
+
+  // Safety net for floating promises outside request handlers: log instead of
+  // crashing the process (route-handler rejections are forwarded by
+  // express-async-errors to the error middleware above).
+  process.on('unhandledRejection', (reason: unknown) => {
+    logger.error('Unhandled promise rejection', {
+      error: reason instanceof Error ? reason.message : String(reason),
+      stack: reason instanceof Error ? reason.stack : undefined,
+    });
+  });
+  process.on('uncaughtException', (err: Error) => {
+    logger.error('Uncaught exception', { error: err.message, stack: err.stack });
+    process.exit(1);
   });
 
   // Graceful shutdown
