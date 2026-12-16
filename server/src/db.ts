@@ -236,6 +236,7 @@ interface StoreEligibilityResult {
   effectiveTo?: Date | null;
   lastVerified?: Date | null;
   status: string;
+  reviewStatus: string;
   version: number;
   isIllustrative: boolean;
   createdAt: Date;
@@ -692,6 +693,9 @@ class MemoryDb {
       effectiveTo: data.effectiveTo ?? null,
       lastVerified: data.lastVerified ?? null,
       status: data.status ?? 'DRAFT',
+      reviewStatus:
+        data.reviewStatus ??
+        (data.status === 'PUBLISHED' ? 'VERIFIED' : data.status === 'ARCHIVED' ? 'OUTDATED' : 'ILLUSTRATIVE'),
       version: data.version!,
       isIllustrative: data.isIllustrative ?? false,
       createdAt: data.createdAt ?? now(),
@@ -1786,7 +1790,6 @@ export const db = {
       ? createPrisma().document.findMany({
           where: { userId },
           orderBy: { createdAt: 'desc' },
-          select: { content: false },
         })
       : memory.listDocumentsByUser(userId),
   findDocumentById: (id: string) =>

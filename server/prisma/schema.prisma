@@ -37,6 +37,7 @@ model User {
   clientLinks       AdvisorClient[] @relation("ClientLinks")
   advisorNotes      AdvisorNote[] @relation("AdvisorNotes")
   clientNotes       AdvisorNote[] @relation("ClientNotes")
+  auditLogs         AuditLog[]
 }
 
 model UserProfile {
@@ -71,6 +72,8 @@ model InvestmentCategory {
   updatedAt       DateTime @updatedAt
 
   rules EligibilityRule[]
+  eligibilityChecks EligibilityCheck[]
+  savedInvestments SavedInvestment[]
 }
 
 model EligibilityRule {
@@ -100,24 +103,13 @@ model EligibilityRule {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  ruleVersionHistory RuleVersionHistory[]
+
   @@index([categoryId])
   @@index([jurisdiction, investorCategory])
   @@index([ruleId])
   @@index([status])
   @@index([effectiveFrom, effectiveTo])
-}
-
-model RuleVersionHistory {
-  id            String   @id @default(uuid())
-  ruleId        String
-  field         String
-  oldValue      String?
-  newValue      String?
-  changedBy     String?
-  changedAt     DateTime @default(now())
-
-  @@index([ruleId])
-  @@index([changedAt])
 }
 
 model RegulatorySource {
@@ -168,7 +160,8 @@ model EligibilityResult {
   sourceName       String?
   effectiveDate    DateTime?
   lastVerified     DateTime?
-  reviewStatus     String
+  status           String   @default("PUBLISHED")
+  reviewStatus     String   @default("VERIFIED")
   version          Int
   isIllustrative   Boolean  @default(false)
   createdAt        DateTime @default(now())

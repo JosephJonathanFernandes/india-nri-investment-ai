@@ -111,9 +111,11 @@ function validateEnvironment(): void {
     });
   }
 
-  if (warnings.length > 0 && config.nodeEnv === 'production') {
+  // In production, a default-seeded admin password must be fatal; optional
+  // integrations (Sentry) only warn.
+  if (config.nodeEnv === 'production' && warnings.includes('ADMIN_PASSWORD')) {
     throw new Error(
-      `Missing recommended production environment variables: ${warnings.join(', ')}`
+      'Unsafe ADMIN_PASSWORD in production: set a strong ADMIN_PASSWORD (or change the seeded admin password).'
     );
   }
 

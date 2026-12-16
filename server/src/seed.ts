@@ -37,6 +37,23 @@ async function main() {
     console.log(`[seed] Admin user already exists: ${adminEmail}`);
   }
 
+  // Advisor user (demo account for the advisor workspace)
+  const advisorEmail = process.env.ADVISOR_EMAIL ?? 'advisor@nrisimplifier.local';
+  const advisorPassword = process.env.ADVISOR_PASSWORD ?? 'AdvisorChangeMe123!';
+  const existingAdvisor = await db.findUserByEmail(advisorEmail);
+  if (!existingAdvisor) {
+    const passwordHash = await bcrypt.hash(advisorPassword, 10);
+    await db.createUser({
+      email: advisorEmail,
+      passwordHash,
+      name: 'Demo Advisor',
+      role: 'ADVISOR',
+      emailVerified: true,
+    });
+    // eslint-disable-next-line no-console
+    console.log(`[seed] Created advisor user: ${advisorEmail}`);
+  }
+
   // Regulatory sources
   for (const s of REGULATORY_SOURCES) {
     const exists = (await db.listRegulatorySources()).find((x: { url: string }) => x.url === s.url);

@@ -229,7 +229,7 @@ cp ../.env.example .env
 npx prisma generate
 
 # Run migrations (if using PostgreSQL)
-npx prisma migrate dev --name init
+npx prisma migrate deploy
 
 # Seed demonstration data
 npm run prisma:seed
@@ -295,7 +295,7 @@ The Prisma schema defines 14 models with timestamps, indexes, relations, and rul
 ```bash
 cd server
 npx prisma generate
-npx prisma migrate dev --name init
+npx prisma migrate deploy
 npx prisma db seed   # or: npx tsx src/seed.ts
 ```
 
