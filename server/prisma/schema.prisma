@@ -33,6 +33,10 @@ model User {
   goals             Goal[]
   familyProfiles    FamilyProfile[]
   documents         Document[]
+  advisorLinks      AdvisorClient[] @relation("AdvisorLinks")
+  clientLinks       AdvisorClient[] @relation("ClientLinks")
+  advisorNotes      AdvisorNote[] @relation("AdvisorNotes")
+  clientNotes       AdvisorNote[] @relation("ClientNotes")
 }
 
 model UserProfile {
@@ -403,4 +407,35 @@ model Document {
   @@index([userId])
   @@index([documentType])
   @@index([expiresAt])
+}
+
+model AdvisorClient {
+  id           String   @id @default(uuid())
+  advisorUserId String
+  advisor      User     @relation("AdvisorLinks", fields: [advisorUserId], references: [id], onDelete: Cascade)
+  clientUserId String
+  client       User     @relation("ClientLinks", fields: [clientUserId], references: [id], onDelete: Cascade)
+  status       String   @default("PENDING")
+  note         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  notes        AdvisorNote[]
+
+  @@unique([advisorUserId, clientUserId])
+  @@index([advisorUserId])
+  @@index([clientUserId])
+}
+
+model AdvisorNote {
+  id           String        @id @default(uuid())
+  linkId       String
+  link         AdvisorClient @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  advisorUserId String
+  advisor      User          @relation("AdvisorNotes", fields: [advisorUserId], references: [id], onDelete: Cascade)
+  clientUserId String
+  client       User          @relation("ClientNotes", fields: [clientUserId], references: [id], onDelete: Cascade)
+  body         String
+  createdAt    DateTime      @default(now())
+
+  @@index([linkId])
 }

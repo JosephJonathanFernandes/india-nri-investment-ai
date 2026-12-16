@@ -197,4 +197,30 @@ router.put(
   }
 );
 
+/** PUT /api/admin/users/:id/role - Grant USER / ADVISOR / ADMIN role (admin only) */
+router.put(
+  '/users/:id/role',
+  requireAuth,
+  requireAdmin,
+  auditLog('ROLE_UPDATE', 'User'),
+  async (req: AuthRequest, res) => {
+    const role = (req.body as any)?.role;
+    if (!['USER', 'ADVISOR', 'ADMIN'].includes(role)) {
+      res.status(400).json({ error: 'validation_error', message: 'Role must be USER, ADVISOR, or ADMIN.' });
+      return;
+    }
+    const user = await db.findUserById(req.params.id);
+    if (!user) {
+      res.status(404).json({ error: 'not_found', message: 'User not found.' });
+      return;
+    }
+    const updated = await db.updateUser(user.id, { role });
+    // Role changes take effect on next login; revoke existing sessions now.
+    await db.revokeAllSessions(user.id);
+    res.json({
+      user: { id: updated.id, email: updated.email, name: updated.name, role: updated.role },
+    });
+  }
+);
+
 export default router;

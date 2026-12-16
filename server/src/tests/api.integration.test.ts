@@ -900,6 +900,152 @@ DATE OF BIRTH 12/05/1990`;
     });
   });
 
+  describe('Advisor Workspace', () => {
+    let advisorToken: string;
+    let linkId: string;
+
+    beforeAll(async () => {
+      const { status, data } = await request('POST', '/api/auth/login', {
+        email: process.env.ADVISOR_EMAIL ?? 'advisor@nrisimplifier.local',
+        password: process.env.ADVISOR_PASSWORD ?? 'AdvisorChangeMe123!',
+      });
+      expect(status).toBe(200);
+      advisorToken = data.accessToken;
+    });
+
+    it('should reject non-advisors', async () => {
+      const { status } = await request('GET', '/api/advisor/clients', undefined, authToken);
+      expect(status).toBe(403);
+    });
+
+    it('should invite a client by email', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/advisor/clients',
+        { email: TEST_USER.email, note: 'Onboarding review' },
+        advisorToken
+      );
+      expect(status).toBe(201);
+      expect(data.link.status).toBe('PENDING');
+      expect(data.link.client.email).toBe(TEST_USER.email);
+      linkId = data.link.id;
+    });
+
+    it('should block workspace access before acceptance', async () => {
+      const { status } = await request(
+        'GET',
+        `/api/advisor/clients/${linkId}/workspace`,
+        undefined,
+        advisorToken
+      );
+      expect(status).toBe(403);
+    });
+
+    it('should let the client accept the invite', async () => {
+      const invites = await request('GET', '/api/advisor/invites', undefined, authToken);
+      expect(invites.data.invites.some((l: any) => l.id === linkId)).toBe(true);
+
+      const { status, data } = await request(
+        'POST',
+        `/api/advisor/clients/${linkId}/accept`,
+        undefined,
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.link.status).toBe('ACTIVE');
+    });
+
+    it('should expose an aggregated workspace after acceptance', async () => {
+      const { status, data } = await request(
+        'GET',
+        `/api/advisor/clients/${linkId}/workspace`,
+        undefined,
+        advisorToken
+      );
+      expect(status).toBe(200);
+      expect(data.workspace.client.email).toBe(TEST_USER.email);
+      expect(data.workspace.profile.countryOfResidence).toBe('United States');
+      expect(data.workspace.holdingsSummary).toBeDefined();
+      expect(Array.isArray(data.workspace.goals)).toBe(true);
+      expect(Array.isArray(data.workspace.upcomingDeadlines)).toBe(true);
+    });
+
+    it('should support advisor notes visible to the client', async () => {
+      const created = await request(
+        'POST',
+        `/api/advisor/clients/${linkId}/notes`,
+        { body: 'Review NRE repatriation next call.' },
+        advisorToken
+      );
+      expect(created.status).toBe(201);
+
+      const list = await request('GET', `/api/advisor/clients/${linkId}/notes`, undefined, authToken);
+      expect(list.status).toBe(200);
+      expect(list.data.notes[0].body).toBe('Review NRE repatriation next call.');
+    });
+
+    it('should serve a JSON client report', async () => {
+      const res = await fetch(`${baseUrl}/api/advisor/clients/${linkId}/report`, {
+        headers: { Authorization: `Bearer ${advisorToken}` },
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-disposition')).toContain('attachment');
+      const data = await res.json();
+      expect(data.client.email).toBe(TEST_USER.email);
+      expect(data.disclaimer).toBeDefined();
+    });
+
+    it('admin can promote a user to advisor (sessions revoked)', async () => {
+      const reg = await request('POST', '/api/auth/register', {
+        name: 'Promote Me',
+        email: 'promote-me@example.com',
+        password: 'PromoteP@ssw0rd!',
+      });
+      const adminLogin = await request('POST', '/api/auth/login', {
+        email: process.env.ADMIN_EMAIL ?? 'admin@nrisimplifier.local',
+        password: process.env.ADMIN_PASSWORD ?? 'AdminChangeMe123!',
+      });
+      const promoted = await request(
+        'PUT',
+        `/api/admin/users/${reg.data.user.id}/role`,
+        { role: 'ADVISOR' },
+        adminLogin.data.accessToken
+      );
+      expect(promoted.status).toBe(200);
+      expect(promoted.data.user.role).toBe('ADVISOR');
+
+      // Old token revoked by the role change
+      const me = await request('GET', '/api/auth/me', undefined, reg.data.accessToken);
+      expect(me.status).toBe(401);
+
+      const login = await request('POST', '/api/auth/login', {
+        email: 'promote-me@example.com',
+        password: 'PromoteP@ssw0rd!',
+      });
+      const clients = await request('GET', '/api/advisor/clients', undefined, login.data.accessToken);
+      expect(clients.status).toBe(200);
+    });
+
+    it('should revoke the link on client request', async () => {
+      const { status, data } = await request(
+        'POST',
+        `/api/advisor/clients/${linkId}/revoke`,
+        undefined,
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.link.status).toBe('REVOKED');
+
+      const ws = await request(
+        'GET',
+        `/api/advisor/clients/${linkId}/workspace`,
+        undefined,
+        advisorToken
+      );
+      expect(ws.status).toBe(403);
+    });
+  });
+
   describe('Admin Endpoints', () => {
     let adminToken: string;
 

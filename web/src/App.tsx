@@ -28,6 +28,7 @@ import Portfolio from '@/pages/Portfolio';
 import Goals from '@/pages/Goals';
 import Family from '@/pages/Family';
 import DocumentVault from '@/pages/DocumentVault';
+import AdvisorWorkspace from '@/pages/AdvisorWorkspace';
 import { Navbar } from '@/components/layout/Navbar';
 
 const Protected = ({ children }: { children: React.ReactNode }) => {
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="/goals" element={<Goals />} />
             <Route path="/family" element={<Family />} />
             <Route path="/vault" element={<DocumentVault />} />
+            <Route path="/advisor" element={<AdvisorWorkspace />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/checklist" element={<Checklist />} />
             <Route path="/comparison" element={<Comparison />} />

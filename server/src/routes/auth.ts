@@ -458,6 +458,8 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
     ...d,
     content: undefined,
   }));
+  const advisorLinks = await db.listAdvisorClientsByAdvisor(userId);
+  const clientLinks = await db.listAdvisorClientsByClient(userId);
   const sessions = (await db.listSessionsByUser(userId)).map((s: any) => ({
     id: s.id,
     userAgent: s.userAgent,
@@ -490,6 +492,8 @@ router.get('/account/export', requireAuth, async (req: AuthRequest, res) => {
     goals,
     familyProfiles,
     documents,
+    advisorLinks,
+    clientLinks,
   };
 
   res.setHeader('Content-Type', 'application/json');
@@ -527,6 +531,12 @@ router.delete('/account', requireAuth, async (req: AuthRequest, res) => {
   }
   for (const doc of await db.listDocumentsByUser(userId)) {
     await db.deleteDocument(doc.id);
+  }
+  for (const link of await db.listAdvisorClientsByAdvisor(userId)) {
+    await db.deleteAdvisorClient(link.id);
+  }
+  for (const link of await db.listAdvisorClientsByClient(userId)) {
+    await db.deleteAdvisorClient(link.id);
   }
 
   // Delete saved investments

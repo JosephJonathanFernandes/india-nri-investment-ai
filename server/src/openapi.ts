@@ -821,5 +821,19 @@ export const openapiSpec = {
     },
     '/api/documents/{id}/ocr': { post: { tags: ['Documents'], summary: 'Re-run field extraction from client-supplied OCR text', security: [{ bearerAuth: [] }] } },
     '/api/documents/{id}/download': { get: { tags: ['Documents'], summary: 'Download stored file bytes', security: [{ bearerAuth: [] }] } },
+    '/api/advisor/clients': {
+      get: { tags: ['Advisor'], summary: 'List my clients', security: [{ bearerAuth: [] }] },
+      post: { tags: ['Advisor'], summary: 'Invite a client by email', security: [{ bearerAuth: [] }] },
+    },
+    '/api/advisor/invites': { get: { tags: ['Advisor'], summary: 'Links where I am the client', security: [{ bearerAuth: [] }] } },
+    '/api/advisor/clients/{id}/workspace': { get: { tags: ['Advisor'], summary: 'Aggregated client workspace (active links only)', security: [{ bearerAuth: [] }] } },
+    '/api/advisor/clients/{id}/report': { get: { tags: ['Advisor'], summary: 'Downloadable JSON client report', security: [{ bearerAuth: [] }] } },
+    '/api/advisor/clients/{id}/accept': { post: { tags: ['Advisor'], summary: 'Client accepts an invite', security: [{ bearerAuth: [] }] } },
+    '/api/advisor/clients/{id}/revoke': { post: { tags: ['Advisor'], summary: 'Either party revokes a link', security: [{ bearerAuth: [] }] } },
+    '/api/advisor/clients/{id}/notes': {
+      get: { tags: ['Advisor'], summary: 'List notes on an active link', security: [{ bearerAuth: [] }] },
+      post: { tags: ['Advisor'], summary: 'Add a note (advisor)', security: [{ bearerAuth: [] }] },
+    },
+    '/api/admin/users/{id}/role': { put: { tags: ['Admin'], summary: 'Grant USER/ADVISOR/ADMIN role (revokes sessions)', security: [{ bearerAuth: [] }] } },
   },
 };

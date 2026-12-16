@@ -71,6 +71,18 @@ export async function optionalAuth(req: AuthRequest, res: Response, next: NextFu
   next();
 }
 
+export function requireAdvisor(req: AuthRequest, res: Response, next: NextFunction): void {
+  if (!req.user) {
+    res.status(401).json({ error: 'authentication_required', message: 'Please sign in.' });
+    return;
+  }
+  if (req.user.role !== 'ADVISOR' && req.user.role !== 'ADMIN') {
+    res.status(403).json({ error: 'forbidden', message: 'Advisor access required.' });
+    return;
+  }
+  next();
+}
+
 export function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
     res.status(401).json({ error: 'authentication_required', message: 'Please sign in.' });

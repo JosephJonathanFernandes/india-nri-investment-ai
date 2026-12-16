@@ -43,6 +43,7 @@ const secondaryLinks = [
   { name: 'Goal Planner', href: '/goals' },
   { name: 'Family Profiles', href: '/family' },
   { name: 'Document Vault', href: '/vault' },
+  { name: 'Advisor Workspace', href: '/advisor' },
 ];
 
 export function Navbar() {

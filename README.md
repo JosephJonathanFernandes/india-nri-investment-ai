@@ -73,6 +73,7 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Goal Planner** | Target corpus + date → required monthly contribution, projected corpus and progress; horizon-based category suggestions with a live eligibility preview for your profile |
 | **Family Profiles** | Separate eligibility profile per family member (spouse/parents/children) with one-click deep links into the scenario simulator |
 | **Document Vault** | Upload PAN/passport/visa/bank documents (≤5 MB) with in-browser OCR (tesseract.js), server-side field extraction, expiry reminders, checklist mapping and download |
+| **Advisor Workspace** | CAs/advisors (role `ADVISOR`) invite clients by email; after client acceptance they see an aggregated, read-only workspace (goals, holdings/XIRR, documents, deadlines, recent checks) with notes and JSON report export. Demo advisor: `advisor@nrisimplifier.local` / `AdvisorChangeMe123!` |
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization, account lockout, CSRF tokens |
 | **MFA & Sessions** | Optional TOTP authenticator login (RFC 6238, recovery codes), server-side sessions with revoke-all / per-device revocation, logout revokes the session |
@@ -188,6 +189,7 @@ nri-investment-simplifier/
 | `Goal` | Savings goals with target, contributions and assumed return (projection computed on read) |
 | `FamilyProfile` | Managed eligibility profile for a family member (no credentials) |
 | `Document` | Vault documents with file bytes, content hash, OCR text/fields and expiry |
+| `AdvisorClient` / `AdvisorNote` | Advisor↔client links (PENDING → ACTIVE/REVOKED) and shared workspace notes |
 | `Checklist` / `ChecklistItem` | Conditional document checklists |
 | `SavedInvestment` | User-saved investment options |
 | `RegulatoryUpdate` | Admin-published regulatory announcements |
@@ -304,7 +306,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (137 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (146 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -363,6 +365,14 @@ Tests cover:
 | `/api/documents/:id` | GET/PUT/DELETE | Document detail / correction / delete | Required (owner) |
 | `/api/documents/:id/ocr` | POST | Re-run extraction from client OCR text | Required (owner) |
 | `/api/documents/:id/download` | GET | Download stored file bytes | Required (owner) |
+| `/api/advisor/clients` | GET/POST | Advisor's clients / invite by email | Advisor |
+| `/api/advisor/invites` | GET | Links where I am the client | Required |
+| `/api/advisor/clients/:id/workspace` | GET | Aggregated client workspace (active links) | Advisor |
+| `/api/advisor/clients/:id/report` | GET | Downloadable JSON client report | Advisor |
+| `/api/advisor/clients/:id/accept` | POST | Client accepts an invite | Required (client) |
+| `/api/advisor/clients/:id/revoke` | POST | Either party revokes a link | Required (party) |
+| `/api/advisor/clients/:id/notes` | GET/POST | Shared advisor notes | Party / Advisor |
+| `/api/admin/users/:id/role` | PUT | Grant USER/ADVISOR/ADMIN role (revokes sessions) | Admin |
 | `/api/saved-investments` | GET/POST/DELETE | Saved investments | Required |
 | `/api/admin/unresolved-checks` | GET | Unresolved cases | Admin |
 | `/api/admin/rule-reports` | GET/PUT | Review user rule reports | Admin |

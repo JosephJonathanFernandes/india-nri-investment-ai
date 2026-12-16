@@ -123,6 +123,23 @@ interface StoreDocument {
   createdAt: Date;
   updatedAt: Date;
 }
+interface StoreAdvisorClient {
+  id: string;
+  advisorUserId: string;
+  clientUserId: string;
+  status: string;
+  note?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+interface StoreAdvisorNote {
+  id: string;
+  linkId: string;
+  advisorUserId: string;
+  clientUserId: string;
+  body: string;
+  createdAt: Date;
+}
 interface StoreUserProfile {
   id: string;
   userId: string;
@@ -353,6 +370,8 @@ class MemoryDb {
   goals = new Map<string, StoreGoal>();
   familyProfiles = new Map<string, StoreFamilyProfile>();
   documents = new Map<string, StoreDocument>();
+  advisorClients = new Map<string, StoreAdvisorClient>();
+  advisorNotes = new Map<string, StoreAdvisorNote>();
 
   // ---- User ----
   async createUser(data: Partial<StoreUser>): Promise<StoreUser> {
@@ -1256,6 +1275,78 @@ class MemoryDb {
   async deleteDocument(id: string): Promise<boolean> {
     return this.documents.delete(id);
   }
+
+  // ---- AdvisorClient ----
+  async createAdvisorClient(data: Partial<StoreAdvisorClient>): Promise<StoreAdvisorClient> {
+    const id = data.id || uid();
+    const link: StoreAdvisorClient = {
+      id,
+      advisorUserId: data.advisorUserId!,
+      clientUserId: data.clientUserId!,
+      status: data.status ?? 'PENDING',
+      note: data.note ?? null,
+      createdAt: data.createdAt ?? now(),
+      updatedAt: now(),
+    };
+    this.advisorClients.set(id, link);
+    return { ...link };
+  }
+  async listAdvisorClientsByAdvisor(advisorUserId: string): Promise<StoreAdvisorClient[]> {
+    return [...this.advisorClients.values()]
+      .filter((l) => l.advisorUserId === advisorUserId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((l) => ({ ...l }));
+  }
+  async listAdvisorClientsByClient(clientUserId: string): Promise<StoreAdvisorClient[]> {
+    return [...this.advisorClients.values()]
+      .filter((l) => l.clientUserId === clientUserId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((l) => ({ ...l }));
+  }
+  async findAdvisorClientById(id: string): Promise<StoreAdvisorClient | null> {
+    const found = this.advisorClients.get(id);
+    return found ? { ...found } : null;
+  }
+  async findAdvisorClient(advisorUserId: string, clientUserId: string): Promise<StoreAdvisorClient | null> {
+    const found = [...this.advisorClients.values()].find(
+      (l) => l.advisorUserId === advisorUserId && l.clientUserId === clientUserId
+    );
+    return found ? { ...found } : null;
+  }
+  async updateAdvisorClient(id: string, data: Partial<StoreAdvisorClient>): Promise<StoreAdvisorClient | null> {
+    const existing = this.advisorClients.get(id);
+    if (!existing) return null;
+    const updated: StoreAdvisorClient = { ...existing, ...data, id, updatedAt: now() };
+    this.advisorClients.set(id, updated);
+    return { ...updated };
+  }
+  async deleteAdvisorClient(id: string): Promise<boolean> {
+    for (const [nid, n] of this.advisorNotes) {
+      if (n.linkId === id) this.advisorNotes.delete(nid);
+    }
+    return this.advisorClients.delete(id);
+  }
+
+  // ---- AdvisorNote ----
+  async createAdvisorNote(data: Partial<StoreAdvisorNote>): Promise<StoreAdvisorNote> {
+    const id = data.id || uid();
+    const note: StoreAdvisorNote = {
+      id,
+      linkId: data.linkId!,
+      advisorUserId: data.advisorUserId!,
+      clientUserId: data.clientUserId!,
+      body: data.body!,
+      createdAt: data.createdAt ?? now(),
+    };
+    this.advisorNotes.set(id, note);
+    return { ...note };
+  }
+  async listAdvisorNotes(linkId: string): Promise<StoreAdvisorNote[]> {
+    return [...this.advisorNotes.values()]
+      .filter((n) => n.linkId === linkId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((n) => ({ ...n }));
+  }
 }
 
 const memory = new MemoryDb();
@@ -1284,6 +1375,8 @@ export type {
   StoreGoal,
   StoreFamilyProfile,
   StoreDocument,
+  StoreAdvisorClient,
+  StoreAdvisorNote,
 };
 
 // ---------------------------------------------------------------------------
@@ -1706,6 +1799,44 @@ export const db = {
     usePrisma
       ? createPrisma().document.delete({ where: { id } })
       : memory.deleteDocument(id),
+
+  // AdvisorClient
+  createAdvisorClient: (data: any) =>
+    usePrisma ? createPrisma().advisorClient.create({ data }) : memory.createAdvisorClient(data),
+  listAdvisorClientsByAdvisor: (advisorUserId: string) =>
+    usePrisma
+      ? createPrisma().advisorClient.findMany({ where: { advisorUserId }, orderBy: { createdAt: 'desc' } })
+      : memory.listAdvisorClientsByAdvisor(advisorUserId),
+  listAdvisorClientsByClient: (clientUserId: string) =>
+    usePrisma
+      ? createPrisma().advisorClient.findMany({ where: { clientUserId }, orderBy: { createdAt: 'desc' } })
+      : memory.listAdvisorClientsByClient(clientUserId),
+  findAdvisorClientById: (id: string) =>
+    usePrisma
+      ? createPrisma().advisorClient.findUnique({ where: { id } })
+      : memory.findAdvisorClientById(id),
+  findAdvisorClient: (advisorUserId: string, clientUserId: string) =>
+    usePrisma
+      ? createPrisma().advisorClient.findUnique({
+          where: { advisorUserId_clientUserId: { advisorUserId, clientUserId } },
+        })
+      : memory.findAdvisorClient(advisorUserId, clientUserId),
+  updateAdvisorClient: (id: string, data: any) =>
+    usePrisma
+      ? createPrisma().advisorClient.update({ where: { id }, data })
+      : memory.updateAdvisorClient(id, data),
+  deleteAdvisorClient: (id: string) =>
+    usePrisma
+      ? createPrisma().advisorClient.delete({ where: { id } })
+      : memory.deleteAdvisorClient(id),
+
+  // AdvisorNote
+  createAdvisorNote: (data: any) =>
+    usePrisma ? createPrisma().advisorNote.create({ data }) : memory.createAdvisorNote(data),
+  listAdvisorNotes: (linkId: string) =>
+    usePrisma
+      ? createPrisma().advisorNote.findMany({ where: { linkId }, orderBy: { createdAt: 'desc' } })
+      : memory.listAdvisorNotes(linkId),
 
   $connect: tryConnectPrisma,
   $disconnect: async () => {
