@@ -174,11 +174,11 @@ export default function Eligibility() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => navigate('/investments')}>
-              Browse categories
+              {t('eligibility.browse')}
             </Button>
             {isAuthenticated ? (
               <Button variant="outline" size="sm" onClick={() => navigate('/eligibility/history')}>
-                View history
+                {t('eligibility.viewHistory')}
               </Button>
             ) : null}
           </div>
@@ -338,7 +338,7 @@ export default function Eligibility() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-xl font-bold text-navy-900 dark:text-white">
-                      Eligibility results for {result.results?.[0]?.category || category}
+                      {t('eligibility.resultsFor')} {result.results?.[0]?.category || category}
                     </h2>
                     <p className="text-sm text-gray-600 dark:text-gray-400">{result.summary}</p>
                   </div>
@@ -392,10 +392,10 @@ export default function Eligibility() {
                     size="sm"
                     onClick={() => navigate(`/eligibility/history/${result.checkId}`)}
                   >
-                    View full check details
+                    {t('eligibility.viewFull')}
                   </Button>
                   <Button variant="outline" size="sm" onClick={exportPDF}>
-                    <Download className="w-4 h-4 mr-1" /> Export PDF
+                    <Download className="w-4 h-4 mr-1" /> {t('eligibility.exportPdf')}
                   </Button>
                 </CardFooter>
               )}

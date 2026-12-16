@@ -3,13 +3,13 @@
  *
  * When a rule is published, every watchlist subscription that matches the
  * rule's jurisdiction and investor category receives an in-app notification.
- * Email delivery is optional: if ALERT_EMAIL_WEBHOOK_URL is configured the
- * alert is POSTed to that webhook (e.g. an email relay); otherwise it is
- * logged so the behaviour is observable without an SMTP dependency.
+ * Email delivery uses SMTP when configured, otherwise the optional
+ * ALERT_EMAIL_WEBHOOK_URL relay, otherwise it is logged (see services/email).
  */
 
 import { db, type StoreEligibilityRule, type StoreWatchlistSubscription } from '../db';
 import { logger } from '../logger';
+import { sendEmail, buildRuleChangeEmail } from './email';
 
 export interface RuleChangeSummary {
   field: string;
@@ -80,46 +80,30 @@ export async function notifySubscribersOfRuleChange(
 }
 
 /**
- * Deliver an alert email via the configured webhook, or log it when no
- * delivery channel is configured. Never throws: alert delivery must not
- * fail the underlying rule update.
+ * Deliver an alert email via SMTP when configured, else the webhook fallback,
+ * else log-only. Never throws: alert delivery must not fail the rule update.
  */
 async function sendAlertEmail(
   sub: StoreWatchlistSubscription,
   rule: StoreEligibilityRule,
   changeText: string
 ): Promise<void> {
-  const webhook = process.env.ALERT_EMAIL_WEBHOOK_URL;
-  const payload = {
-    toUserId: sub.userId,
-    subject: `[NRI Investment Simplifier] Rule update affecting ${sub.country}`,
-    body: `Rule ${rule.ruleId} (${rule.jurisdiction} · ${rule.investorCategory}) was updated: ${changeText}. Review the latest details in your dashboard.`,
-  };
-
-  if (!webhook) {
-    logger.info('Alert email skipped (no ALERT_EMAIL_WEBHOOK_URL configured)', {
+  const user = await db.findUserById(sub.userId);
+  if (!user?.email) {
+    logger.info('Alert email skipped (no recipient email)', {
       userId: sub.userId,
       ruleId: rule.ruleId,
     });
     return;
   }
-
-  try {
-    const res = await fetch(webhook, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      logger.warn('Alert email webhook returned an error', {
-        status: res.status,
-        ruleId: rule.ruleId,
-      });
-    }
-  } catch (err) {
-    logger.warn('Alert email webhook failed', {
-      error: (err as Error).message,
+  await sendEmail(
+    buildRuleChangeEmail({
+      toEmail: user.email,
       ruleId: rule.ruleId,
-    });
-  }
+      jurisdiction: rule.jurisdiction,
+      investorCategory: rule.investorCategory,
+      changeText,
+      outcome: rule.outcome,
+    })
+  );
 }

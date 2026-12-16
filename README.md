@@ -75,7 +75,8 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Document Vault** | Upload PAN/passport/visa/bank documents (≤5 MB) with in-browser OCR (tesseract.js), server-side field extraction, expiry reminders, checklist mapping and download |
 | **Advisor Workspace** | CAs/advisors (role `ADVISOR`) invite clients by email; after client acceptance they see an aggregated, read-only workspace (goals, holdings/XIRR, documents, deadlines, recent checks) with notes and JSON report export. Demo advisor: `advisor@nrisimplifier.local` / `AdvisorChangeMe123!` |
 | **PWA (offline)** | Installable app with service worker: static assets cache-first, API GETs network-first with offline fallback, offline banner; auth/write requests are never cached |
-| **Hindi (हिन्दी) UI** | EN/हिं toggle persisted per device with browser-language detection; applied to navigation, footer, login/MFA, landing hero, dashboard, eligibility checker, assistant, tax, checklist, comparison and every page title |
+| **Hindi (हिन्दी) UI** | EN/हिं toggle persisted per device with browser-language detection; applied to navigation, footer, login/MFA, landing, dashboard sections, eligibility form/results, assistant, tax form, checklist, comparison and every page title |
+| **Email delivery** | SMTP (nodemailer) with webhook-relay fallback and log-only mode; used for watchlist rule-change alerts and welcome mail, never throws into request paths |
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization, account lockout, CSRF tokens |
 | **MFA & Sessions** | Optional TOTP authenticator login (RFC 6238, recovery codes), server-side sessions with revoke-all / per-device revocation, logout revokes the session |
@@ -308,7 +309,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (146 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (152 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:

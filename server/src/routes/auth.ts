@@ -17,6 +17,7 @@ import {
   verifyTotp,
   buildOtpAuthUri,
 } from '../services/totp';
+import { sendEmail, buildWelcomeEmail } from '../services/email';
 import { config } from '../config';
 import { validate, apiError } from '../middleware/validation';
 import { rateLimit } from '../middleware/rateLimit';
@@ -164,6 +165,9 @@ router.post('/register', validate(registerSchema), auditLog('REGISTER', 'User'),
   });
 
   const { accessToken, sessionId } = await issueSession(req, res, user);
+
+  // Fire-and-forget welcome email (SMTP/webhook when configured, else log-only).
+  void sendEmail(buildWelcomeEmail(user.name ?? undefined, user.email));
 
   res.status(201).json({
     user: publicUser(user),

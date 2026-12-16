@@ -175,7 +175,7 @@ export default function Dashboard() {
                   <div className="flex items-center gap-2">
                     <Clipboard className="w-5 h-5 text-navy-900 dark:text-white" />
                     <h3 className="font-bold text-navy-900 dark:text-white">
-                      Account setup checklist
+                      {t('dashboard.accountSetup')}
                     </h3>
                   </div>
                 </CardHeader>
@@ -197,7 +197,7 @@ export default function Dashboard() {
                   <div className="flex items-center gap-2">
                     <Bell className="w-5 h-5 text-navy-900 dark:text-white" />
                     <h3 className="font-bold text-navy-900 dark:text-white">
-                      Regulatory updates
+                      {t('dashboard.regulatoryUpdates')}
                     </h3>
                   </div>
                 </CardHeader>
@@ -307,7 +307,7 @@ export default function Dashboard() {
             color="bg-amber-500"
           />
           <StatCard
-            title="Saved options"
+            title={t('dashboard.savedOptions')}
             value={0}
             icon={<Save className="w-5 h-5" />}
             color="bg-purple-500"
@@ -413,7 +413,7 @@ export default function Dashboard() {
                         <Scale className="w-8 h-8" />
                       </div>
                       <h3 className="font-semibold text-navy-900 dark:text-white mb-2">
-                        No eligibility checks yet
+                        {t('dashboard.noChecks')}
                       </h3>
                       <p className="text-sm text-gray-600 dark:text-gray-400 max-w-xs mx-auto">
                         Run your first eligibility check to see which Indian investments may be
@@ -514,13 +514,13 @@ export default function Dashboard() {
 
           {/* Sidebar */}
           <div className="space-y-8">
-            {/* Account setup checklist */}
+            {/* {t('dashboard.accountSetup')} */}
             <Card>
               <CardHeader className="p-5 pb-3">
                 <div className="flex items-center gap-2">
                   <Clipboard className="w-5 h-5 text-navy-900 dark:text-white" />
                   <h3 className="font-bold text-navy-900 dark:text-white">
-                    Account setup checklist
+                    {t('dashboard.accountSetup')}
                   </h3>
                 </div>
               </CardHeader>
@@ -580,14 +580,14 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Regulatory updates */}
+            {/* {t('dashboard.regulatoryUpdates')} */}
             <Card>
               <CardHeader className="p-5 pb-3">
                 <div className="flex items-center gap-2 justify-between">
                   <div className="flex items-center gap-2">
                     <Bell className="w-5 h-5 text-navy-900 dark:text-white" />
                     <h3 className="font-bold text-navy-900 dark:text-white">
-                      Regulatory updates
+                      {t('dashboard.regulatoryUpdates')}
                     </h3>
                   </div>
                   <Button variant="ghost" size="sm" onClick={fetchChecks}>

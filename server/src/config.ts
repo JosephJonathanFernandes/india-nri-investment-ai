@@ -26,4 +26,13 @@ export const config = {
 
   // Sentry error tracking
   sentryDsn: process.env.SENTRY_DSN ?? '',
+
+  // Email delivery (SMTP preferred, webhook fallback, log-only otherwise)
+  emailFrom: process.env.EMAIL_FROM ?? 'NRI Investment Simplifier <no-reply@nrisimplifier.local>',
+  smtpHost: process.env.SMTP_HOST ?? '',
+  smtpPort: parseInt(process.env.SMTP_PORT ?? '587', 10),
+  smtpSecure: process.env.SMTP_SECURE === 'true',
+  smtpUser: process.env.SMTP_USER ?? '',
+  smtpPassword: process.env.SMTP_PASSWORD ?? '',
+  alertEmailWebhookUrl: process.env.ALERT_EMAIL_WEBHOOK_URL ?? '',
 };

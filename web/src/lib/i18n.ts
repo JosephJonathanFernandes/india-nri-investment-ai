@@ -105,6 +105,21 @@ const en = {
   'assistant.placeholder': 'Ask about mutual funds, NRE/NRO accounts, repatriation, GIFT City…',
   'assistant.title': 'Ask Your NRI Investment Assistant',
   'checklist.namePlaceholder': 'Checklist name',
+  'dashboard.accountSetup': 'Account setup checklist',
+  'dashboard.regulatoryUpdates': 'Regulatory updates',
+  'dashboard.savedOptions': 'Saved options',
+  'dashboard.noChecks': 'No eligibility checks yet',
+  'eligibility.resultsFor': 'Eligibility results for',
+  'eligibility.viewFull': 'View full check details',
+  'eligibility.exportPdf': 'Export PDF',
+  'eligibility.browse': 'Browse categories',
+  'eligibility.viewHistory': 'View history',
+  'tax.enterValues': 'Enter illustrative values',
+  'tax.investmentType': 'Investment type',
+  'tax.countryResidence': 'Country of tax residence',
+  'tax.dtaaCountry': 'DTAA treaty country',
+  'tax.purchaseValue': 'Purchase value (INR)',
+  'tax.saleValue': 'Sale value (INR)',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -203,6 +218,21 @@ const hi: Record<TranslationKey, string> = {
   'assistant.placeholder': 'म्युचुअल फंड, NRE/NRO खाते, प्रत्यावर्तन, GIFT City के बारे में पूछें…',
   'assistant.title': 'अपने NRI निवेश सहायक से पूछें',
   'checklist.namePlaceholder': 'चेकलिस्ट का नाम',
+  'dashboard.accountSetup': 'खाता सेटअप चेकलिस्ट',
+  'dashboard.regulatoryUpdates': 'नियामक अपडेट',
+  'dashboard.savedOptions': 'सहेजे गए विकल्प',
+  'dashboard.noChecks': 'अभी तक कोई पात्रता जांच नहीं',
+  'eligibility.resultsFor': 'पात्रता परिणाम:',
+  'eligibility.viewFull': 'पूरी जांच विवरण देखें',
+  'eligibility.exportPdf': 'PDF निर्यात करें',
+  'eligibility.browse': 'श्रेणियां देखें',
+  'eligibility.viewHistory': 'इतिहास देखें',
+  'tax.enterValues': 'दर्शनीय मान दर्ज करें',
+  'tax.investmentType': 'निवेश प्रकार',
+  'tax.countryResidence': 'कर निवास का देश',
+  'tax.dtaaCountry': 'DTAA संधि देश',
+  'tax.purchaseValue': 'खरीद मूल्य (INR)',
+  'tax.saleValue': 'बिक्री मूल्य (INR)',
 };
 
 export const TRANSLATIONS: Record<Language, Record<TranslationKey, string>> = { en, hi };

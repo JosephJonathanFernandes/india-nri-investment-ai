@@ -126,7 +126,7 @@ export default function Tax() {
           {/* Input form */}
           <Card className="lg:col-span-2">
             <CardHeader className="p-5 pb-3">
-              <CardTitle>Enter illustrative values</CardTitle>
+              <CardTitle>{t('tax.enterValues')}</CardTitle>
               <CardDescription className="text-sm">
                 All amounts in INR. Results are versioned illustrative estimates only.
               </CardDescription>
@@ -136,7 +136,7 @@ export default function Tax() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      Investment type
+                      {t('tax.investmentType')}
                     </label>
                     <Select
                       value={form.investmentType}
@@ -151,7 +151,7 @@ export default function Tax() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      Country of tax residence
+                      {t('tax.countryResidence')}
                     </label>
                     <Select
                       value={form.countryOfTaxResidence}
@@ -166,7 +166,7 @@ export default function Tax() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      DTAA treaty country
+                      {t('tax.dtaaCountry')}
                     </label>
                     <Select
                       value={form.dtTaaCountry}
@@ -200,7 +200,7 @@ export default function Tax() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      Purchase value (INR)
+                      {t('tax.purchaseValue')}
                     </label>
                     <Input
                       type="number"
@@ -210,7 +210,7 @@ export default function Tax() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      Sale value (INR)
+                      {t('tax.saleValue')}
                     </label>
                     <Input
                       type="number"
