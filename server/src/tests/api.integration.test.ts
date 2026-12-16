@@ -846,6 +846,60 @@ describe('API Integration', () => {
     });
   });
 
+  describe('Document Vault', () => {
+    let docId: string;
+
+    it('should require authentication', async () => {
+      expect((await request('GET', '/api/documents')).status).toBe(401);
+    });
+
+    it('should store a document and extract OCR fields', async () => {
+      const text = `PERMANENT ACCOUNT NUMBER
+AAAPL1234C
+NAME: Priya Sharma
+DATE OF BIRTH 12/05/1990`;
+      const { status, data } = await request(
+        'POST',
+        '/api/documents',
+        { name: 'PAN card', documentType: 'PAN_CARD', extractedText: text },
+        authToken
+      );
+      expect(status).toBe(201);
+      docId = data.document.id;
+      expect(data.document.status).toBe('EXTRACTED');
+      expect(data.document.extractedFields.panNumber).toBe('AAAPL1234C');
+      expect(data.document.extractedFields.fullName).toBe('Priya Sharma');
+    });
+
+    it('should re-run OCR from supplied text', async () => {
+      const { status, data } = await request(
+        'POST',
+        `/api/documents/${docId}/ocr`,
+        { text: 'PASSPORT NO: Z4567890\nDATE OF EXPIRY 03/11/2031' },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.document.extractedFields.passportNumber).toBe('Z4567890');
+      expect(data.document.expiresAt).toBeDefined();
+    });
+
+    it('should reject another user\'s document', async () => {
+      const login = await request('POST', '/api/auth/login', {
+        email: 'other@example.com',
+        password: 'Password123!',
+      });
+      const { status } = await request('GET', `/api/documents/${docId}`, undefined, login.data.accessToken);
+      expect(status).toBe(403);
+    });
+
+    it('should delete a document', async () => {
+      const { status } = await request('DELETE', `/api/documents/${docId}`, undefined, authToken);
+      expect(status).toBe(200);
+      const list = await request('GET', '/api/documents', undefined, authToken);
+      expect(list.data.documents.length).toBe(0);
+    });
+  });
+
   describe('Admin Endpoints', () => {
     let adminToken: string;
 

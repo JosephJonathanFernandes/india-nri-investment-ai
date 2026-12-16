@@ -42,6 +42,7 @@ const secondaryLinks = [
   { name: 'Portfolio Tracker', href: '/portfolio' },
   { name: 'Goal Planner', href: '/goals' },
   { name: 'Family Profiles', href: '/family' },
+  { name: 'Document Vault', href: '/vault' },
 ];
 
 export function Navbar() {

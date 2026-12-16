@@ -32,6 +32,7 @@ model User {
   sessions          Session[]
   goals             Goal[]
   familyProfiles    FamilyProfile[]
+  documents         Document[]
 }
 
 model UserProfile {
@@ -378,4 +379,28 @@ model FamilyProfile {
   updatedAt          DateTime  @updatedAt
 
   @@index([ownerUserId])
+}
+
+model Document {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  documentType  String
+  fileName      String?
+  mimeType      String?
+  sizeBytes     Int      @default(0)
+  contentHash   String?
+  content       Bytes?
+  extractedText String?
+  extractedFields Json?
+  status        String   @default("UPLOADED")
+  expiresAt     DateTime?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId])
+  @@index([documentType])
+  @@index([expiresAt])
 }

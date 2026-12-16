@@ -105,6 +105,24 @@ interface StoreFamilyProfile {
   createdAt: Date;
   updatedAt: Date;
 }
+interface StoreDocument {
+  id: string;
+  userId: string;
+  name: string;
+  documentType: string;
+  fileName?: string | null;
+  mimeType?: string | null;
+  sizeBytes: number;
+  contentHash?: string | null;
+  content?: Buffer | null;
+  extractedText?: string | null;
+  extractedFields?: Record<string, unknown> | null;
+  status: string;
+  expiresAt?: Date | null;
+  notes?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
 interface StoreUserProfile {
   id: string;
   userId: string;
@@ -334,6 +352,7 @@ class MemoryDb {
   sessions = new Map<string, StoreSession>();
   goals = new Map<string, StoreGoal>();
   familyProfiles = new Map<string, StoreFamilyProfile>();
+  documents = new Map<string, StoreDocument>();
 
   // ---- User ----
   async createUser(data: Partial<StoreUser>): Promise<StoreUser> {
@@ -1192,6 +1211,51 @@ class MemoryDb {
   async deleteFamilyProfile(id: string): Promise<boolean> {
     return this.familyProfiles.delete(id);
   }
+
+  // ---- Document ----
+  async createDocument(data: Partial<StoreDocument>): Promise<StoreDocument> {
+    const id = data.id || uid();
+    const doc: StoreDocument = {
+      id,
+      userId: data.userId!,
+      name: data.name!,
+      documentType: data.documentType!,
+      fileName: data.fileName ?? null,
+      mimeType: data.mimeType ?? null,
+      sizeBytes: data.sizeBytes ?? 0,
+      contentHash: data.contentHash ?? null,
+      content: data.content ?? null,
+      extractedText: data.extractedText ?? null,
+      extractedFields: data.extractedFields ?? null,
+      status: data.status ?? 'UPLOADED',
+      expiresAt: data.expiresAt ?? null,
+      notes: data.notes ?? null,
+      createdAt: data.createdAt ?? now(),
+      updatedAt: now(),
+    };
+    this.documents.set(id, doc);
+    return { ...doc };
+  }
+  async listDocumentsByUser(userId: string): Promise<StoreDocument[]> {
+    return [...this.documents.values()]
+      .filter((d) => d.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((d) => ({ ...d, content: undefined }));
+  }
+  async findDocumentById(id: string): Promise<StoreDocument | null> {
+    const found = this.documents.get(id);
+    return found ? { ...found } : null;
+  }
+  async updateDocument(id: string, data: Partial<StoreDocument>): Promise<StoreDocument | null> {
+    const existing = this.documents.get(id);
+    if (!existing) return null;
+    const updated: StoreDocument = { ...existing, ...data, id, updatedAt: now() };
+    this.documents.set(id, updated);
+    return { ...updated };
+  }
+  async deleteDocument(id: string): Promise<boolean> {
+    return this.documents.delete(id);
+  }
 }
 
 const memory = new MemoryDb();
@@ -1219,6 +1283,7 @@ export type {
   StoreSession,
   StoreGoal,
   StoreFamilyProfile,
+  StoreDocument,
 };
 
 // ---------------------------------------------------------------------------
@@ -1619,6 +1684,28 @@ export const db = {
     usePrisma
       ? createPrisma().familyProfile.delete({ where: { id } })
       : memory.deleteFamilyProfile(id),
+
+  // Document
+  createDocument: (data: any) =>
+    usePrisma ? createPrisma().document.create({ data }) : memory.createDocument(data),
+  listDocumentsByUser: (userId: string) =>
+    usePrisma
+      ? createPrisma().document.findMany({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+          select: { content: false },
+        })
+      : memory.listDocumentsByUser(userId),
+  findDocumentById: (id: string) =>
+    usePrisma ? createPrisma().document.findUnique({ where: { id } }) : memory.findDocumentById(id),
+  updateDocument: (id: string, data: any) =>
+    usePrisma
+      ? createPrisma().document.update({ where: { id }, data })
+      : memory.updateDocument(id, data),
+  deleteDocument: (id: string) =>
+    usePrisma
+      ? createPrisma().document.delete({ where: { id } })
+      : memory.deleteDocument(id),
 
   $connect: tryConnectPrisma,
   $disconnect: async () => {

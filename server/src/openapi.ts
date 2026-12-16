@@ -810,5 +810,16 @@ export const openapiSpec = {
       put: { tags: ['Family'], summary: 'Update a family profile', security: [{ bearerAuth: [] }] },
       delete: { tags: ['Family'], summary: 'Delete a family profile', security: [{ bearerAuth: [] }] },
     },
+    '/api/documents': {
+      get: { tags: ['Documents'], summary: 'List vault documents (content excluded, expiry status included)', security: [{ bearerAuth: [] }] },
+      post: { tags: ['Documents'], summary: 'Upload a document (base64, max 5 MB) and extract fields from OCR text', security: [{ bearerAuth: [] }] },
+    },
+    '/api/documents/{id}': {
+      get: { tags: ['Documents'], summary: 'Document detail with extracted fields', security: [{ bearerAuth: [] }] },
+      put: { tags: ['Documents'], summary: 'Correct metadata / extracted fields', security: [{ bearerAuth: [] }] },
+      delete: { tags: ['Documents'], summary: 'Delete a document', security: [{ bearerAuth: [] }] },
+    },
+    '/api/documents/{id}/ocr': { post: { tags: ['Documents'], summary: 'Re-run field extraction from client-supplied OCR text', security: [{ bearerAuth: [] }] } },
+    '/api/documents/{id}/download': { get: { tags: ['Documents'], summary: 'Download stored file bytes', security: [{ bearerAuth: [] }] } },
   },
 };
