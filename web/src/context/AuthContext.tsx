@@ -7,6 +7,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { api } from '../lib/api';
+import { loginPasskey as passkeyLoginCeremony } from '../lib/webauthn';
 import {
   getToken,
   setToken,
@@ -37,6 +38,7 @@ type AuthContextType = {
     mfaToken: string,
     factor: { code?: string; recoveryCode?: string }
   ) => Promise<void>;
+  loginWithPasskey: (email: string) => Promise<void>;
   register: (data: { name: string; email: string; password: string }) => Promise<void>;
   logout: () => void;
   fetchProfile: () => Promise<void>;
@@ -81,6 +83,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const loginWithPasskey = useCallback(async (email: string) => {
+    const res: any = await passkeyLoginCeremony(email);
+    setToken(res.accessToken);
+    setUserState(res.user);
+    setUser(res.user);
+    await fetchProfile();
+  }, []);
+
   const register = useCallback(async (data: { name: string; email: string; password: string }) => {
     const res: any = await api.post('/auth/register', data);
     setToken(res.accessToken);
@@ -122,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         login,
         verifyMfa,
+        loginWithPasskey,
         register,
         logout,
         fetchProfile,

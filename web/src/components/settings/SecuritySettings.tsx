@@ -4,7 +4,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ShieldCheck, ShieldAlert, MonitorSmartphone, Trash2, Copy, Check } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, MonitorSmartphone, Trash2, Copy, Check, Fingerprint } from 'lucide-react';
+import { registerPasskey, isWebAuthnSupported } from '@/lib/webauthn';
 
 interface SessionInfo {
   id: string;
@@ -27,6 +28,9 @@ export function SecuritySettings() {
   const [disablePassword, setDisablePassword] = useState('');
   const [disableFactor, setDisableFactor] = useState('');
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
+  const [passkeys, setPasskeys] = useState<any[]>([]);
+  const [passkeyName, setPasskeyName] = useState('');
+  const passkeySupported = isWebAuthnSupported();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,14 +38,16 @@ export function SecuritySettings() {
 
   const load = useCallback(async () => {
     try {
-      const [status, sess] = await Promise.all([
+      const [status, sess, pks] = await Promise.all([
         api.get<{ enabled: boolean; pendingSetup: boolean; recoveryCodesRemaining: number }>('/auth/mfa/status'),
         api.get<{ sessions: SessionInfo[] }>('/auth/sessions'),
+        api.get<{ credentials: any[] }>('/auth/passkeys'),
       ]);
       setEnabled(status.enabled);
       setPending(status.pendingSetup);
       setRecoveryRemaining(status.recoveryCodesRemaining);
       setSessions(sess.sessions ?? []);
+      setPasskeys(pks.credentials ?? []);
     } catch {
       // Settings page still usable without security panel data.
     }
@@ -52,6 +58,24 @@ export function SecuritySettings() {
   }, [load]);
 
   const fail = (err: any, fallback: string) => setError(err?.message || fallback);
+
+  const addPasskey = async () => {
+    setError(null); setBusy(true);
+    try {
+      await registerPasskey(passkeyName.trim() || undefined);
+      setPasskeyName('');
+      setMessage('Passkey added. You can now sign in with your fingerprint or face on this device.');
+      await load();
+    } catch (err: any) { fail(err, 'Passkey registration failed or was cancelled.'); }
+    finally { setBusy(false); }
+  };
+
+  const deletePasskey = async (id: string) => {
+    try {
+      await api.del(`/auth/passkeys/${id}`);
+      setPasskeys((prev) => prev.filter((p) => p.id !== id));
+    } catch (err: any) { fail(err, 'Could not delete passkey.'); }
+  };
 
   const startSetup = async () => {
     setError(null); setMessage(null); setBusy(true);
@@ -185,6 +209,41 @@ export function SecuritySettings() {
             <Button variant="outline" onClick={disable} disabled={busy || !disablePassword || !disableFactor.trim()}>Disable MFA</Button>
           </div>
         )}
+
+        <div>
+          <p className="text-sm font-medium text-navy-900 dark:text-white flex items-center gap-2 mb-2">
+            <Fingerprint className="w-4 h-4" /> Passkeys ({passkeys.length})
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+            Sign in with your fingerprint or face instead of a password. Passkeys are phishing-resistant and satisfy sign-in on their own.
+          </p>
+          <div className="flex flex-wrap gap-2 mb-2">
+            <Input value={passkeyName} onChange={(e) => setPasskeyName(e.target.value)} placeholder="Passkey name (e.g. MacBook fingerprint)" className="max-w-xs" />
+            <Button variant="emerald" onClick={addPasskey} disabled={busy || !passkeySupported}>
+              <Fingerprint className="w-4 h-4 mr-1" /> Add a passkey
+            </Button>
+          </div>
+          {!passkeySupported && (
+            <p className="text-xs text-amber-600 dark:text-amber-400 mb-2">This browser does not support passkeys (needs HTTPS or localhost with a supporting browser).</p>
+          )}
+          <div className="space-y-2">
+            {passkeys.length === 0 && <p className="text-sm text-gray-500">No passkeys registered.</p>}
+            {passkeys.map((pk) => (
+              <div key={pk.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-100 dark:border-white/10">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-navy-900 dark:text-white truncate">{pk.name || 'Passkey'}</p>
+                  <p className="text-[11px] text-gray-400">
+                    Added {new Date(pk.createdAt).toLocaleDateString()}
+                    {pk.lastUsedAt ? ` · last used ${new Date(pk.lastUsedAt).toLocaleDateString()}` : ' · never used'}
+                  </p>
+                </div>
+                <button onClick={() => deletePasskey(pk.id)} className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0" aria-label="Delete passkey" title="Delete passkey">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">

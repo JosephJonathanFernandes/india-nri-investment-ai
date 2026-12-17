@@ -86,7 +86,7 @@ function clearAuthCookies(res: any) {
 }
 
 /** Create a server-side session and issue tokens bound to it. */
-async function issueSession(req: any, res: any, user: any) {
+export async function issueSession(req: any, res: any, user: any) {
   const session = await db.createSession({
     userId: user.id,
     userAgent: req.headers?.['user-agent'] ?? null,
@@ -104,7 +104,7 @@ async function issueSession(req: any, res: any, user: any) {
   return { accessToken, sessionId: session.id };
 }
 
-function publicUser(user: any) {
+export function publicUser(user: any) {
   return {
     id: user.id,
     email: user.email,
@@ -541,6 +541,9 @@ router.delete('/account', requireAuth, async (req: AuthRequest, res) => {
   }
   for (const link of await db.listAdvisorClientsByClient(userId)) {
     await db.deleteAdvisorClient(link.id);
+  }
+  for (const cred of await db.listPasskeyCredentialsByUser(userId)) {
+    await db.deletePasskeyCredential(cred.id);
   }
 
   // Delete saved investments

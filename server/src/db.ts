@@ -132,6 +132,16 @@ interface StoreAdvisorClient {
   createdAt: Date;
   updatedAt: Date;
 }
+interface StorePasskeyCredential {
+  id: string;
+  userId: string;
+  publicKey: string;
+  counter: number;
+  transports: string[];
+  name?: string | null;
+  createdAt: Date;
+  lastUsedAt?: Date | null;
+}
 interface StoreAdvisorNote {
   id: string;
   linkId: string;
@@ -373,6 +383,7 @@ class MemoryDb {
   documents = new Map<string, StoreDocument>();
   advisorClients = new Map<string, StoreAdvisorClient>();
   advisorNotes = new Map<string, StoreAdvisorNote>();
+  passkeyCredentials = new Map<string, StorePasskeyCredential>();
 
   // ---- User ----
   async createUser(data: Partial<StoreUser>): Promise<StoreUser> {
@@ -1351,6 +1362,45 @@ class MemoryDb {
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .map((n) => ({ ...n }));
   }
+
+  // ---- WebAuthnCredential ----
+  async createPasskeyCredential(data: Partial<StorePasskeyCredential>): Promise<StorePasskeyCredential> {
+    const cred: StorePasskeyCredential = {
+      id: data.id!,
+      userId: data.userId!,
+      publicKey: data.publicKey!,
+      counter: data.counter ?? 0,
+      transports: data.transports ? [...data.transports] : [],
+      name: data.name ?? null,
+      createdAt: data.createdAt ?? now(),
+      lastUsedAt: data.lastUsedAt ?? null,
+    };
+    this.passkeyCredentials.set(cred.id, cred);
+    return { ...cred, transports: [...cred.transports] };
+  }
+  async listPasskeyCredentialsByUser(userId: string): Promise<StorePasskeyCredential[]> {
+    return [...this.passkeyCredentials.values()]
+      .filter((c) => c.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((c) => ({ ...c, transports: [...c.transports] }));
+  }
+  async findPasskeyCredentialById(id: string): Promise<StorePasskeyCredential | null> {
+    const found = this.passkeyCredentials.get(id);
+    return found ? { ...found, transports: [...found.transports] } : null;
+  }
+  async updatePasskeyCredential(
+    id: string,
+    data: Partial<StorePasskeyCredential>
+  ): Promise<StorePasskeyCredential | null> {
+    const existing = this.passkeyCredentials.get(id);
+    if (!existing) return null;
+    const updated: StorePasskeyCredential = { ...existing, ...data, id };
+    this.passkeyCredentials.set(id, updated);
+    return { ...updated };
+  }
+  async deletePasskeyCredential(id: string): Promise<boolean> {
+    return this.passkeyCredentials.delete(id);
+  }
 }
 
 const memory = new MemoryDb();
@@ -1381,6 +1431,7 @@ export type {
   StoreDocument,
   StoreAdvisorClient,
   StoreAdvisorNote,
+  StorePasskeyCredential,
 };
 
 // ---------------------------------------------------------------------------
@@ -1840,6 +1891,40 @@ export const db = {
     usePrisma
       ? createPrisma().advisorNote.findMany({ where: { linkId }, orderBy: { createdAt: 'desc' } })
       : memory.listAdvisorNotes(linkId),
+
+  // WebAuthnCredential (counter stored as BigInt in Prisma, number in memory)
+  createPasskeyCredential: async (data: any) => {
+    if (!usePrisma) return memory.createPasskeyCredential(data);
+    const cred = await createPrisma().webAuthnCredential.create({
+      data: { ...data, counter: BigInt(data.counter ?? 0) },
+    });
+    return { ...cred, counter: Number(cred.counter) };
+  },
+  listPasskeyCredentialsByUser: async (userId: string) => {
+    if (!usePrisma) return memory.listPasskeyCredentialsByUser(userId);
+    const rows = await createPrisma().webAuthnCredential.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((c: any) => ({ ...c, counter: Number(c.counter) }));
+  },
+  findPasskeyCredentialById: async (id: string) => {
+    if (!usePrisma) return memory.findPasskeyCredentialById(id);
+    const cred = await createPrisma().webAuthnCredential.findUnique({ where: { id } });
+    return cred ? { ...cred, counter: Number(cred.counter) } : null;
+  },
+  updatePasskeyCredential: async (id: string, data: any) => {
+    if (!usePrisma) return memory.updatePasskeyCredential(id, data);
+    const cred = await createPrisma().webAuthnCredential.update({
+      where: { id },
+      data: { ...data, ...(data.counter !== undefined ? { counter: BigInt(data.counter) } : {}) },
+    });
+    return { ...cred, counter: Number(cred.counter) };
+  },
+  deletePasskeyCredential: (id: string) =>
+    usePrisma
+      ? createPrisma().webAuthnCredential.delete({ where: { id } })
+      : memory.deletePasskeyCredential(id),
 
   $connect: tryConnectPrisma,
   $disconnect: async () => {

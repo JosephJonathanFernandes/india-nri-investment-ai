@@ -80,6 +80,7 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization, account lockout, CSRF tokens |
 | **MFA & Sessions** | Optional TOTP authenticator login (RFC 6238, recovery codes), server-side sessions with revoke-all / per-device revocation, logout revokes the session |
+| **Passkeys (WebAuthn)** | Passwordless fingerprint/face sign-in (@simplewebauthn/server): registration and authentication ceremonies, counter-regression (clone) detection, credential management in Settings; requires HTTPS or localhost |
 
 ---
 
@@ -193,6 +194,7 @@ nri-investment-simplifier/
 | `FamilyProfile` | Managed eligibility profile for a family member (no credentials) |
 | `Document` | Vault documents with file bytes, content hash, OCR text/fields and expiry |
 | `AdvisorClient` / `AdvisorNote` | Advisor↔client links (PENDING → ACTIVE/REVOKED) and shared workspace notes |
+| `WebAuthnCredential` | Passkeys: credential id, COSE public key, signature counter, transports |
 | `Checklist` / `ChecklistItem` | Conditional document checklists |
 | `SavedInvestment` | User-saved investment options |
 | `RegulatoryUpdate` | Admin-published regulatory announcements |
@@ -309,7 +311,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (153 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (161 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -336,6 +338,11 @@ Tests cover:
 | `/api/auth/sessions` | GET | Active sessions (marks current device) | Required |
 | `/api/auth/sessions/:id` | DELETE | Revoke one session | Required (owner) |
 | `/api/auth/sessions/revoke-all` | POST | Revoke all other sessions | Required |
+| `/api/auth/passkeys/register/options` | POST | WebAuthn registration options | Required |
+| `/api/auth/passkeys/register/verify` | POST | Verify + store a new passkey | Required |
+| `/api/auth/passkeys` | GET/DELETE | List / delete my passkeys | Required |
+| `/api/auth/passkeys/login/options` | POST | Authentication options (no account enumeration) | Public |
+| `/api/auth/passkeys/login/verify` | POST | Verify assertion + issue session | Public |
 | `/api/profile` | GET/PUT | User profile | Required (owner) |
 | `/api/eligibility/check` | POST | Run eligibility check | Optional |
 | `/api/eligibility/simulate` | POST | Compare up to 5 hypothetical profiles | Optional |

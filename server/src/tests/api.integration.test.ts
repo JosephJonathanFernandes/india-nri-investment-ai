@@ -1046,6 +1046,71 @@ DATE OF BIRTH 12/05/1990`;
     });
   });
 
+  describe('Passkeys', () => {
+    it('should return registration options for a signed-in user', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/auth/passkeys/register/options',
+        undefined,
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.options.challenge).toBeDefined();
+      expect(data.options.rp.id).toBeDefined();
+      expect(data.options.user.name).toBe(TEST_USER.email);
+    });
+
+    it('should reject bogus registration verification without crashing', async () => {
+      const { status } = await request(
+        'POST',
+        '/api/auth/passkeys/register/verify',
+        {
+          credential: {
+            id: 'bogus',
+            type: 'public-key',
+            response: { clientDataJSON: 'e30', attestationObject: 'e30' },
+          },
+        },
+        authToken
+      );
+      expect([400, 401]).toContain(status);
+
+      const health = await request('GET', '/api/health');
+      expect(health.status).toBe(200);
+    });
+
+    it('should list no passkeys initially and reject unauthenticated access', async () => {
+      const { status, data } = await request('GET', '/api/auth/passkeys', undefined, authToken);
+      expect(status).toBe(200);
+      expect(Array.isArray(data.credentials)).toBe(true);
+
+      const unauth = await request('GET', '/api/auth/passkeys');
+      expect(unauth.status).toBe(401);
+    });
+
+    it('should return login options without enumerating accounts', async () => {
+      const known = await request('POST', '/api/auth/passkeys/login/options', { email: TEST_USER.email });
+      const unknown = await request('POST', '/api/auth/passkeys/login/options', { email: 'nobody@example.com' });
+      expect(known.status).toBe(200);
+      expect(unknown.status).toBe(200);
+      expect(known.data.options.challenge).toBeDefined();
+      expect(unknown.data.options.challenge).toBeDefined();
+    });
+
+    it('should reject bogus login verification', async () => {
+      await request('POST', '/api/auth/passkeys/login/options', { email: TEST_USER.email });
+      const { status } = await request('POST', '/api/auth/passkeys/login/verify', {
+        email: TEST_USER.email,
+        credential: {
+          id: 'bogus',
+          type: 'public-key',
+          response: { clientDataJSON: 'e30', authenticatorData: 'e30', signature: 'e30' },
+        },
+      });
+      expect([400, 401]).toContain(status);
+    });
+  });
+
   describe('Async Error Forwarding', () => {
     it('forwards async route rejections to the error handler (no crash)', async () => {
       const { status, data } = await request('GET', '/api/__test__/async-boom');

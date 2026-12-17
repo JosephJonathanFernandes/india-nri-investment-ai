@@ -31,6 +31,7 @@ import goalRoutes from './routes/goals';
 import familyRoutes from './routes/family';
 import documentRoutes from './routes/documents';
 import advisorRoutes from './routes/advisor';
+import passkeyRoutes from './routes/passkeys';
 import { validateCsrfToken } from './middleware/csrf';
 import { openapiSpec } from './openapi';
 
@@ -257,6 +258,7 @@ app.get('/api/health', async (_req: Request, res: Response) => {
 // ---------------------------------------------------------------------------
 // Routes
 // ---------------------------------------------------------------------------
+app.use('/api/auth/passkeys', passkeyRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/eligibility', eligibilityRoutes);

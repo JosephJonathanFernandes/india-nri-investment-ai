@@ -40,6 +40,7 @@ model User {
   advisorNotes      AdvisorNote[] @relation("AdvisorNotes")
   clientNotes       AdvisorNote[] @relation("ClientNotes")
   auditLogs         AuditLog[]
+  passkeyCredentials WebAuthnCredential[]
 }
 
 model UserProfile {
@@ -419,6 +420,20 @@ model AdvisorClient {
   @@unique([advisorUserId, clientUserId])
   @@index([advisorUserId])
   @@index([clientUserId])
+}
+
+model WebAuthnCredential {
+  id          String   @id
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicKey   String
+  counter     BigInt   @default(0)
+  transports  String[]
+  name        String?
+  createdAt   DateTime @default(now())
+  lastUsedAt  DateTime?
+
+  @@index([userId])
 }
 
 model AdvisorNote {

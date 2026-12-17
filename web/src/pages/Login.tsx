@@ -4,12 +4,14 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { AlertCircle, Mail, Lock, ArrowRight, ShieldCheck, KeyRound } from 'lucide-react';
+import { AlertCircle, Mail, Lock, ArrowRight, ShieldCheck, KeyRound, Fingerprint } from 'lucide-react';
+import { isWebAuthnSupported } from '@/lib/webauthn';
 import { Navbar } from '@/components/layout/Navbar';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function Login() {
-  const { login, verifyMfa, isLoading } = useAuth();
+  const { login, verifyMfa, loginWithPasskey, isLoading } = useAuth();
+  const passkeySupported = isWebAuthnSupported();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +33,20 @@ export default function Login() {
       navigate('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Login failed. Please try again.');
+    }
+  };
+
+  const handlePasskey = async () => {
+    setError(null);
+    if (!fields.email.trim()) {
+      setError('Enter your account email above, then tap passkey sign-in.');
+      return;
+    }
+    try {
+      await loginWithPasskey(fields.email.trim());
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message || 'Passkey sign-in failed. Please try again.');
     }
   };
 
@@ -184,6 +200,23 @@ export default function Login() {
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </form>
+              )}
+              {!mfaToken && (
+                <div className="mt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={handlePasskey}
+                    disabled={!passkeySupported}
+                    title={passkeySupported ? 'Use your fingerprint/face passkey' : 'Passkeys are not supported in this browser'}
+                  >
+                    <Fingerprint className="w-4 h-4 mr-2" /> Sign in with a passkey
+                  </Button>
+                  {!passkeySupported && (
+                    <p className="text-[11px] text-gray-400 text-center mt-1">Passkeys need a supporting browser over HTTPS (or localhost).</p>
+                  )}
+                </div>
               )}
             </CardContent>
           </Card>

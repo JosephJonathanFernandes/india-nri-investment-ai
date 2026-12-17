@@ -815,5 +815,13 @@ export const openapiSpec = {
       post: { tags: ['Advisor'], summary: 'Add a note (advisor)', security: [{ bearerAuth: [] }] },
     },
     '/api/admin/users/{id}/role': { put: { tags: ['Admin'], summary: 'Grant USER/ADVISOR/ADMIN role (revokes sessions)', security: [{ bearerAuth: [] }] } },
+    '/api/auth/passkeys/register/options': { post: { tags: ['Authentication'], summary: 'WebAuthn registration options', security: [{ bearerAuth: [] }] } },
+    '/api/auth/passkeys/register/verify': { post: { tags: ['Authentication'], summary: 'Verify + store a new passkey', security: [{ bearerAuth: [] }] } },
+    '/api/auth/passkeys': {
+      get: { tags: ['Authentication'], summary: 'List my passkeys', security: [{ bearerAuth: [] }] },
+      delete: { tags: ['Authentication'], summary: 'Delete a passkey (path: /api/auth/passkeys/{id})', security: [{ bearerAuth: [] }] },
+    },
+    '/api/auth/passkeys/login/options': { post: { tags: ['Authentication'], summary: 'Authentication options (no account enumeration)' } },
+    '/api/auth/passkeys/login/verify': { post: { tags: ['Authentication'], summary: 'Verify assertion and issue a session' } },
   },
 };

@@ -35,4 +35,9 @@ export const config = {
   smtpUser: process.env.SMTP_USER ?? '',
   smtpPassword: process.env.SMTP_PASSWORD ?? '',
   alertEmailWebhookUrl: process.env.ALERT_EMAIL_WEBHOOK_URL ?? '',
+
+  // WebAuthn (passkeys)
+  webauthnRpId: process.env.WEBAUTHN_RP_ID ?? 'localhost',
+  webauthnRpName: process.env.WEBAUTHN_RP_NAME ?? 'NRI Investment Simplifier',
+  webauthnOrigin: process.env.WEBAUTHN_ORIGIN ?? process.env.FRONTEND_URL ?? 'http://localhost:5173',
 };
