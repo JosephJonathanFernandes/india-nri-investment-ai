@@ -251,7 +251,7 @@ export default function Dashboard() {
               {t('dashboard.welcomeBack')}, {user?.name || 'Investor'} 👋
             </h1>
             <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Here's your personalized investment eligibility overview for{' '}
+              {t('dashboard.subtitle')}{' '}
               {profile?.countryOfResidence || 'your region'}.
             </p>
           </div>
@@ -275,11 +275,11 @@ export default function Dashboard() {
                   {t('dashboard.completeProfile')}
                 </h3>
                 <p className="text-sm text-amber-800 dark:text-amber-200 mt-1">
-                  Finish onboarding to get personalized eligibility checks and save your results.
+                  {t('dashboard.finishOnboarding')}
                 </p>
               </div>
               <Button variant="emerald" size="sm" onClick={() => navigate('/onboarding')}>
-                Complete onboarding
+                {t('dashboard.completeOnboardingBtn')}
               </Button>
             </CardContent>
           </Card>
@@ -288,20 +288,20 @@ export default function Dashboard() {
         {/* Overview grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
           <StatCard
-            title="Eligibility checks"
+            title={t('dashboard.statChecks')}
             value={checks.length}
             icon={<Scale className="w-5 h-5" />}
             color="bg-blue-500"
             trend="+2 this month"
           />
           <StatCard
-            title="Potentially eligible"
+            title={t('dashboard.statEligible')}
             value={potentiallyEligible}
             icon={<CheckCircle2 className="w-5 h-5" />}
             color="bg-emerald-500"
           />
           <StatCard
-            title="Needs verification"
+            title={t('dashboard.statVerification')}
             value={needsVerification}
             icon={<ShieldAlert className="w-5 h-5" />}
             color="bg-amber-500"
@@ -322,10 +322,10 @@ export default function Dashboard() {
               <Card className="p-5">
                 <CardHeader className="p-0 pb-4">
                   <h3 className="font-bold text-navy-900 dark:text-white mb-1">
-                    Eligibility outcomes
+                    {t('dashboard.outcomes')}
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Breakdown of your check results
+                    {t('dashboard.outcomesSub')}
                   </p>
                 </CardHeader>
                 <CardContent className="p-0 pt-0">
@@ -335,10 +335,10 @@ export default function Dashboard() {
               <Card className="p-5">
                 <CardHeader className="p-0 pb-4">
                   <h3 className="font-bold text-navy-900 dark:text-white mb-1">
-                    Risk & liquidity profile
+                    {t('dashboard.riskLiquidity')}
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Illustrative profile of investment categories
+                    {t('dashboard.riskLiquiditySub')}
                   </p>
                 </CardHeader>
                 <CardContent className="p-0 pt-0">
@@ -384,11 +384,11 @@ export default function Dashboard() {
               <Card className="overflow-hidden">
                 <CardHeader className="flex flex-row items-center justify-between p-6 pb-3">
                   <div>
-                    <CardTitle>Investment eligibility overview</CardTitle>
+                    <CardTitle>{t('dashboard.overviewTitle')}</CardTitle>
                     <CardDescription className="text-sm">
-                      Based on your profile and the rules engine.{' '}
+                      {t('dashboard.overviewSub')}{' '}
                       <span className="text-purple-600 dark:text-purple-400">
-                        Illustrative rules are marked.
+                        {t('dashboard.illustrativeMarked')}
                       </span>
                     </CardDescription>
                   </div>
@@ -403,7 +403,7 @@ export default function Dashboard() {
                             : 'insufficient'
                     }
                   >
-                    {latestOutcome ? outcomeLabel(latestOutcome) : 'No checks yet'}
+                    {latestOutcome ? outcomeLabel(latestOutcome) : t('dashboard.noChecksYet')}
                   </Badge>
                 </CardHeader>
                 <CardContent className="p-6 pt-0">
@@ -416,15 +416,14 @@ export default function Dashboard() {
                         {t('dashboard.noChecks')}
                       </h3>
                       <p className="text-sm text-gray-600 dark:text-gray-400 max-w-xs mx-auto">
-                        Run your first eligibility check to see which Indian investments may be
-                        available to you.
+                        {t('dashboard.noChecksSub')}
                       </p>
                       <Button
                         variant="emerald"
                         className="mt-4"
                         onClick={() => navigate('/eligibility')}
                       >
-                        Run a check
+                        {t('dashboard.runCheck')}
                       </Button>
                     </div>
                   ) : (
@@ -468,7 +467,7 @@ export default function Dashboard() {
                             to={`/eligibility/history/${c.id}`}
                             className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline ml-2"
                           >
-                            View details <ArrowRight className="ml-1 w-3 h-3" />
+                            {t('dashboard.viewDetails')} <ArrowRight className="ml-1 w-3 h-3" />
                           </Link>
                         </div>
                       ))}
@@ -483,7 +482,7 @@ export default function Dashboard() {
               <div className="flex items-center gap-2 mb-4">
                 <Scale className="w-4 h-4 text-navy-900 dark:text-white" />
                 <h2 className="text-xl font-bold text-navy-900 dark:text-white">
-                  Potentially eligible categories
+                  {t('dashboard.categoriesTitle')}
                 </h2>
               </div>
               <div className="grid md:grid-cols-3 gap-4">
@@ -500,14 +499,13 @@ export default function Dashboard() {
                     </div>
                     <h3 className="font-semibold text-navy-900 dark:text-white">{cat.name}</h3>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      Check eligibility
+                      {t('dashboard.checkEligibility')}
                     </p>
                   </Card>
                 ))}
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
-                Results shown are based on illustrative/demo rules unless marked verified. Always
-                confirm with an authorized financial institution.
+                {t('dashboard.categoriesNote')}
               </p>
             </section>
           </div>
@@ -528,25 +526,25 @@ export default function Dashboard() {
                 <div className="space-y-3">
                   {[
                     {
-                      title: 'PAN card',
-                      desc: 'Required for most Indian investments.',
+                      title: t('dashboard.itemPan'),
+                      desc: t('dashboard.itemPanDesc'),
                       done: true,
                     },
                     {
-                      title: 'NRE / NRO account',
-                      desc: 'Repatriable vs non-repatriable funds.',
+                      title: t('dashboard.itemNre'),
+                      desc: t('dashboard.itemNreDesc'),
                       done:
                         profile?.existingBanking?.includes('NRE account') ||
                         profile?.existingBanking?.includes('NRO account'),
                     },
                     {
-                      title: 'KYC verification',
-                      desc: 'SEBI-registered intermediary KYC.',
+                      title: t('dashboard.itemKyc'),
+                      desc: t('dashboard.itemKycDesc'),
                       done: false,
                     },
                     {
-                      title: 'FATCA / CRS declaration',
-                      desc: 'Where applicable by country.',
+                      title: t('dashboard.itemFatca'),
+                      desc: t('dashboard.itemFatcaDesc'),
                       done: false,
                     },
                   ].map((item) => (
@@ -574,7 +572,7 @@ export default function Dashboard() {
                     className="w-full"
                     onClick={() => navigate('/checklist')}
                   >
-                    View full checklist
+                    {t('dashboard.viewChecklist')}
                   </Button>
                 </div>
               </CardContent>
@@ -603,10 +601,10 @@ export default function Dashboard() {
                     </div>
                     <div className="flex-1">
                       <div className="font-semibold text-sm text-navy-900 dark:text-white">
-                        Demo rules notice
+                        {t('dashboard.demoNotice')}
                       </div>
                       <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                        Eligibility rules shown are illustrative demo data unless marked verified.
+                        {t('dashboard.demoNoticeSub')}
                       </div>
                     </div>
                   </div>
@@ -626,28 +624,28 @@ export default function Dashboard() {
                     className="w-full text-left"
                     onClick={() => navigate('/eligibility')}
                   >
-                    <Scale className="w-4 h-4 mr-2" /> Run eligibility check
+                    <Scale className="w-4 h-4 mr-2" /> {t('dashboard.runEligibility')}
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full text-left"
                     onClick={() => navigate('/assistant')}
                   >
-                    <SparklesIcon className="w-4 h-4 mr-2" /> Ask the AI assistant
+                    <SparklesIcon className="w-4 h-4 mr-2" /> {t('dashboard.askAssistant')}
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full text-left"
                     onClick={() => navigate('/comparison')}
                   >
-                    <BarChart3 className="w-4 h-4 mr-2" /> Compare investments
+                    <BarChart3 className="w-4 h-4 mr-2" /> {t('dashboard.compareInvestments')}
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full text-left"
                     onClick={() => navigate('/tax')}
                   >
-                    <Clock className="w-4 h-4 mr-2" /> Tax & repatriation estimate
+                    <Clock className="w-4 h-4 mr-2" /> {t('dashboard.taxEstimate')}
                   </Button>
                 </div>
               </CardContent>
@@ -656,8 +654,7 @@ export default function Dashboard() {
         </div>
 
         <p className="text-center mt-10 text-xs text-gray-500 dark:text-gray-500">
-          Educational guidance only — not professional legal, tax, or investment advice. Rules may
-          be illustrative/demo data.
+          {t('dashboard.footerNote')}
         </p>
       </div>
     </div>

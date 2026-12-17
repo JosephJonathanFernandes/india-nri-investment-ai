@@ -288,26 +288,26 @@ export default function Eligibility() {
                 {[
                   {
                     outcome: 'POTENTIALLY_ELIGIBLE',
-                    label: 'Potentially eligible',
-                    desc: 'General rules suggest the investment may be available, subject to conditions.',
+                    label: t('eligibility.ocEligibleLabel'),
+                    desc: t('eligibility.ocEligibleDesc'),
                     color: 'text-emerald-600 dark:text-emerald-400',
                   },
                   {
                     outcome: 'POTENTIAL_RESTRICTION',
-                    label: 'Potential restriction',
-                    desc: 'A country-specific limitation may apply. Verify before proceeding.',
+                    label: t('eligibility.ocRestrictLabel'),
+                    desc: t('eligibility.ocRestrictDesc'),
                     color: 'text-amber-600 dark:text-amber-400',
                   },
                   {
                     outcome: 'VERIFICATION_REQUIRED',
-                    label: 'Additional verification required',
-                    desc: 'Confirmation from an authorized financial institution is necessary.',
+                    label: t('eligibility.ocVerifyLabel'),
+                    desc: t('eligibility.ocVerifyDesc'),
                     color: 'text-blue-600 dark:text-blue-400',
                   },
                   {
                     outcome: 'INSUFFICIENT_INFO',
-                    label: 'Insufficient information',
-                    desc: 'We cannot determine eligibility reliably from rules on file.',
+                    label: t('eligibility.ocInsufficientLabel'),
+                    desc: t('eligibility.ocInsufficientDesc'),
                     color: 'text-gray-500 dark:text-gray-400',
                   },
                 ].map((o) => (
@@ -322,9 +322,7 @@ export default function Eligibility() {
               </div>
               <Separator className="my-4" />
               <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                <strong>Important:</strong> Rules marked "ILLUSTRATIVE" are demonstration data, not
-                current law. This tool does not constitute investment, tax, or legal advice. Consult
-                a qualified professional before investing.
+                <strong>{t('eligibility.important')}</strong> {t('eligibility.importantNote')}
               </p>
             </CardContent>
           </Card>

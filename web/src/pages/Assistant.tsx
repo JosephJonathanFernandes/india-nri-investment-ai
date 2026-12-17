@@ -100,12 +100,12 @@ export default function Assistant() {
               </div>
               <CardTitle>{t('page.assistant')}</CardTitle>
               <CardDescription className="text-sm">
-                Sign in and complete onboarding to chat with your NRI investment assistant.
+                {t('assistant.signInPrompt')}
               </CardDescription>
             </CardHeader>
             <CardFooter className="p-6">
               <Button variant="emerald" className="w-full" onClick={() => {}}>
-                Go to onboarding
+                {t('assistant.goOnboarding')}
               </Button>
             </CardFooter>
           </Card>
@@ -130,7 +130,7 @@ export default function Assistant() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={clearChat}>
-              <RotateCw className="w-4 h-4 mr-1" /> Clear chat
+              <RotateCw className="w-4 h-4 mr-1" /> {t('assistant.clearChat')}
             </Button>
           </div>
         </div>

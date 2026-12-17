@@ -117,7 +117,7 @@ export default function Tax() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => {}}>
-              <Clock className="w-4 h-4 mr-1" /> Assumptions
+              <Clock className="w-4 h-4 mr-1" /> {t('tax.assumptions')}
             </Button>
           </div>
         </div>
@@ -220,7 +220,7 @@ export default function Tax() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      Holding period (years)
+                      {t('tax.holdingPeriod')}
                     </label>
                     <Input
                       type="number"
@@ -242,7 +242,7 @@ export default function Tax() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-navy-900 dark:text-white">
-                      Known TDS rate % (optional)
+                      {t('tax.knownTds')}
                     </label>
                     <Input
                       type="number"
@@ -287,7 +287,7 @@ export default function Tax() {
                   <h2 className="font-bold text-navy-900 dark:text-white">Estimate results</h2>
                 </div>
                 <Badge variant="illustrative" className="ml-auto text-[10px]">
-                  Illustrative estimate v{estimate.version}
+                  {t('tax.estimateTitle')} v{estimate.version}
                 </Badge>
               </CardHeader>
               <CardContent className="p-5 pt-0 space-y-6">
@@ -357,7 +357,7 @@ export default function Tax() {
 
                 <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/20 rounded-xl p-4">
                   <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-2">
-                    Assumptions
+                    {t('tax.assumptions')}
                   </h4>
                   <ul className="text-xs text-amber-800 dark:text-amber-200 space-y-1 list-disc pl-5">
                     {estimate.assumptions.map((a: string, i: number) => (
