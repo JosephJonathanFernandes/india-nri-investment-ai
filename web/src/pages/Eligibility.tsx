@@ -63,7 +63,7 @@ function IconComp(icon: any, className: string) {
 
 export default function Eligibility() {
   const { user, profile } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [category, setCategory] = useState(searchParams.get('category') || '');
@@ -147,6 +147,7 @@ export default function Eligibility() {
         category,
         investmentAmount: investmentAmount || undefined,
         repatriationPreference: repatriationPreference || undefined,
+        lang: language,
       });
       setResult(res);
     } catch (err: any) {

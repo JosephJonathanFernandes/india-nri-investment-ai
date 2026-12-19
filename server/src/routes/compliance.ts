@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../db';
 import { buildComplianceCalendar } from '../services/complianceCalendar';
 import { optionalAuth, AuthRequest } from '../middleware/auth';
+import { parseLang } from '../services/serverI18n';
 
 const router = Router();
 
@@ -19,6 +20,7 @@ router.get('/calendar', optionalAuth, async (req: AuthRequest, res) => {
   const calendar = buildComplianceCalendar({
     residencyStatus: profile?.residencyStatus ?? q.residencyStatus,
     countryOfResidence: profile?.countryOfResidence ?? q.countryOfResidence,
+    lang: parseLang(q.lang, req.headers['accept-language'] as string | undefined),
   });
   res.json(calendar);
 });

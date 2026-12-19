@@ -26,7 +26,7 @@ const EMPTY_FORM = {
 
 export default function Goals() {
   const { isAuthenticated } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [goals, setGoals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,13 +37,13 @@ export default function Goals() {
   const load = useCallback(async () => {
     if (!isAuthenticated) { setLoading(false); return; }
     try {
-      const res = await api.get<{ goals: any[] }>('/goals');
+      const res = await api.get<{ goals: any[] }>(`/goals?lang=${language}`);
       setGoals(res.goals ?? []);
       setError(null);
     } catch (err: any) {
       setError(err.message || 'Failed to load goals.');
     } finally { setLoading(false); }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, language]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -58,6 +58,7 @@ export default function Goals() {
         monthlyContribution: Number(form.monthlyContribution || 0),
         expectedReturnPct: Number(form.expectedReturnPct || 12),
         targetDate: form.targetDate,
+        lang: language,
       });
       setForm({ ...EMPTY_FORM });
       await load();

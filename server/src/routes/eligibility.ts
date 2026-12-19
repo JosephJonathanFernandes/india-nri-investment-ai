@@ -8,9 +8,10 @@ import {
 } from '../db';
 import {
   evaluateEligibility,
+  outcomeLabels,
   type EligibilityInput,
-  OUTCOME_LABELS,
 } from '../services/eligibilityEngine';
+import { parseLang } from '../services/serverI18n';
 import { validate, apiError } from '../middleware/validation';
 import { requireAuth, optionalAuth, AuthRequest } from '../middleware/auth';
 
@@ -20,6 +21,7 @@ const checkSchema = z.object({
   category: z.string().min(1, 'Investment category is required'),
   investmentAmount: z.string().optional(),
   repatriationPreference: z.string().optional(),
+  lang: z.enum(['en', 'hi']).optional(),
 });
 
 const simulateScenarioSchema = z.object({
@@ -34,6 +36,7 @@ const simulateScenarioSchema = z.object({
 
 const simulateSchema = z.object({
   category: z.string().min(1).optional(),
+  lang: z.enum(['en', 'hi']).optional(),
   scenarios: z.array(simulateScenarioSchema).min(1).max(5),
 });
 
@@ -64,7 +67,9 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
     existingBanking: profile?.existingBanking ?? [],
   };
 
-  const result = await evaluateEligibility(input);
+  const lang = parseLang(req.body.lang, req.headers['accept-language'] as string | undefined);
+  const labels = outcomeLabels(lang);
+  const result = await evaluateEligibility(input, lang);
 
   // Persist check + results (for authenticated users only).
   let checkId: string | null = null;
@@ -116,7 +121,7 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
   res.json({
     checkId,
     overallOutcome: result.overallOutcome,
-    overallLabel: OUTCOME_LABELS[result.overallOutcome] ?? result.overallOutcome,
+    overallLabel: labels[result.overallOutcome] ?? result.overallOutcome,
     unresolved: result.unresolved,
     summary: result.summary,
     conflicts: result.conflicts,
@@ -126,7 +131,7 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
       ruleId: r.ruleId,
       category: r.category,
       outcome: r.outcome,
-      label: OUTCOME_LABELS[r.outcome] ?? r.outcome,
+      label: labels[r.outcome] ?? r.outcome,
       explanation: r.explanation,
       conditions: r.conditions,
       exceptions: r.exceptions,
@@ -155,7 +160,9 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
  * Nothing is persisted: this is a comparison sandbox.
  */
 router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res) => {
-  const { category, scenarios } = req.body as z.infer<typeof simulateSchema>;
+  const { category, scenarios, lang: bodyLang } = req.body as z.infer<typeof simulateSchema>;
+  const lang = parseLang(bodyLang, req.headers['accept-language'] as string | undefined);
+  const labels = outcomeLabels(lang);
 
   const evaluated = [];
   for (const scenario of scenarios) {
@@ -179,7 +186,7 @@ router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res
       existingBanking: scenario.existingBanking ?? [],
     };
 
-    const result = await evaluateEligibility(input);
+    const result = await evaluateEligibility(input, lang);
     evaluated.push({
       label: scenario.label ?? `${scenario.countryOfResidence} · ${scenario.residencyStatus}`,
       input: {
@@ -191,7 +198,7 @@ router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res
         existingBanking: input.existingBanking ?? [],
       },
       overallOutcome: result.overallOutcome,
-      overallLabel: OUTCOME_LABELS[result.overallOutcome] ?? result.overallOutcome,
+      overallLabel: labels[result.overallOutcome] ?? result.overallOutcome,
       unresolved: result.unresolved,
       summary: result.summary,
       conflicts: result.conflicts,
@@ -201,7 +208,7 @@ router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res
         ruleId: r.ruleId,
         category: r.category,
         outcome: r.outcome,
-        label: OUTCOME_LABELS[r.outcome] ?? r.outcome,
+        label: labels[r.outcome] ?? r.outcome,
         explanation: r.explanation,
         sourceUrl: r.sourceUrl,
         sourceName: r.sourceName,

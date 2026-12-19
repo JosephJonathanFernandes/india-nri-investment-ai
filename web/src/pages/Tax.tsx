@@ -52,7 +52,7 @@ const DTAA_RATES: Record<string, { dividend: number; interest: number; royalty: 
 
 export default function Tax() {
   const { profile } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [form, setForm] = useState({
     investmentType: 'Indian Mutual Funds (Equity)',
     investmentAmount: '',
@@ -83,6 +83,7 @@ export default function Tax() {
         dtTaaCountry: form.dtTaaCountry || undefined,
         expenses: form.expenses ? Number(form.expenses) : undefined,
         knownTdsRate: form.knownTdsRate ? Number(form.knownTdsRate) : undefined,
+        lang: language,
       });
       setEstimate(res);
     } catch (err: any) {

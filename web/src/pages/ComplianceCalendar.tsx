@@ -90,7 +90,7 @@ function googleCalendarUrl(event: CalendarEvent): string {
 }
 
 export default function ComplianceCalendar() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [data, setData] = useState<CalendarResponse | null>(null);
   const [filter, setFilter] = useState<'ALL' | 'TAX' | 'REPORTING' | 'DOCUMENT'>('ALL');
   const [loading, setLoading] = useState(true);
@@ -98,14 +98,14 @@ export default function ComplianceCalendar() {
 
   useEffect(() => {
     api
-      .get<CalendarResponse>('/compliance/calendar')
+      .get<CalendarResponse>(`/compliance/calendar?lang=${language}`)
       .then((res) => {
         setData(res);
         setError(null);
       })
       .catch((err) => setError(err.message || 'Failed to load the compliance calendar.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [language]);
 
   const filtered = useMemo(
     () => (data?.events ?? []).filter((e) => filter === 'ALL' || e.category === filter),

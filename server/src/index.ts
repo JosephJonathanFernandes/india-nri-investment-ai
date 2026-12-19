@@ -347,10 +347,12 @@ export function createServer(port: number = config.port) {
       'Unhandled promise rejection'
     );
   });
-  process.on('uncaughtException', (err: Error) => {
-    logger.error({ error: err.message, stack: err.stack }, 'Uncaught exception');
-    process.exit(1);
-  });
+  if (config.nodeEnv !== 'test') {
+    process.on('uncaughtException', (err: Error) => {
+      logger.error({ error: err.message, stack: err.stack }, 'Uncaught exception');
+      process.exit(1);
+    });
+  }
 
   // Graceful shutdown
   const shutdownSignals: Array<NodeJS.Signals> = ['SIGINT', 'SIGTERM', 'SIGQUIT'];
@@ -372,6 +374,8 @@ export function createServer(port: number = config.port) {
   return server;
 }
 
-const server = createServer();
+// Auto-start only outside tests: importing this module in a test suite must
+// not bind the default port (tests call createServer(0) themselves).
+const server = config.nodeEnv !== 'test' ? createServer() : null;
 
 export default server;

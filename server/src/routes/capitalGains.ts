@@ -6,6 +6,7 @@ import {
   type AssetType,
 } from '../services/capitalGains';
 import { validate } from '../middleware/validation';
+import { parseLang } from '../services/serverI18n';
 import { optionalAuth, AuthRequest } from '../middleware/auth';
 
 const router = Router();
@@ -36,6 +37,7 @@ const reportSchema = z.object({
   lots: z.array(lotSchema).min(1, 'Add at least one lot').max(50, 'Maximum 50 lots per report'),
   countryOfTaxResidence: z.string().optional(),
   financialYear: z.string().max(20).optional(),
+  lang: z.enum(['en', 'hi']).optional(),
 });
 
 /** POST /api/capital-gains/report */
@@ -45,11 +47,14 @@ router.post(
   validate(reportSchema),
   async (req: AuthRequest, res) => {
     const input = req.body as z.infer<typeof reportSchema>;
-    const report = buildCapitalGainsReport({
-      lots: input.lots.map((lot) => ({ ...lot, assetType: lot.assetType as AssetType })),
-      countryOfTaxResidence: input.countryOfTaxResidence,
-      financialYear: input.financialYear,
-    });
+    const report = buildCapitalGainsReport(
+      {
+        lots: input.lots.map((lot) => ({ ...lot, assetType: lot.assetType as AssetType })),
+        countryOfTaxResidence: input.countryOfTaxResidence,
+        financialYear: input.financialYear,
+      },
+      parseLang(input.lang, req.headers['accept-language'] as string | undefined)
+    );
     res.json({ report, version: CAPITAL_GAINS_VERSION });
   }
 );

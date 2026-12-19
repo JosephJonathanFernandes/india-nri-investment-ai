@@ -5,6 +5,7 @@ import { validate, apiError } from '../middleware/validation';
 import { requireAuth, requireAdvisor, AuthRequest } from '../middleware/auth';
 import { auditLog } from '../middleware/audit';
 import { buildClientWorkspace } from '../services/advisorWorkspace';
+import { parseLang } from '../services/serverI18n';
 
 const router = Router();
 
@@ -87,7 +88,10 @@ router.get('/invites', requireAuth, async (req: AuthRequest, res) => {
 router.get('/clients/:id/workspace', requireAuth, requireAdvisor, async (req: AuthRequest, res) => {
   const link = await linkForAdvisor(req, res, req.params.id, true);
   if (!link) return;
-  const workspace = await buildClientWorkspace(link.clientUserId);
+  const workspace = await buildClientWorkspace(
+    link.clientUserId,
+    parseLang((req.query as any)?.lang, req.headers['accept-language'] as string | undefined)
+  );
   res.json({ link: await describeLink(link), workspace });
 });
 
@@ -95,7 +99,10 @@ router.get('/clients/:id/workspace', requireAuth, requireAdvisor, async (req: Au
 router.get('/clients/:id/report', requireAuth, requireAdvisor, async (req: AuthRequest, res) => {
   const link = await linkForAdvisor(req, res, req.params.id, true);
   if (!link) return;
-  const workspace = await buildClientWorkspace(link.clientUserId);
+  const workspace = await buildClientWorkspace(
+    link.clientUserId,
+    parseLang((req.query as any)?.lang, req.headers['accept-language'] as string | undefined)
+  );
   res.setHeader('Content-Type', 'application/json');
   res.setHeader(
     'Content-Disposition',

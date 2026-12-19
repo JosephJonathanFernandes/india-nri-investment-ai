@@ -76,7 +76,7 @@ function formatInr(v: number | undefined): string {
 }
 
 export default function CapitalGains() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [lots, setLots] = useState<LotRow[]>([newLot()]);
   const [country, setCountry] = useState('');
   const [financialYear, setFinancialYear] = useState('');
@@ -111,6 +111,7 @@ export default function CapitalGains() {
         })),
         countryOfTaxResidence: country || undefined,
         financialYear: financialYear || undefined,
+        lang: language,
       });
       setReport(res.report);
     } catch (err: any) {

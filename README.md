@@ -75,7 +75,7 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Document Vault** | Upload PAN/passport/visa/bank documents (≤5 MB) with in-browser OCR (tesseract.js), server-side field extraction, expiry reminders, checklist mapping and download |
 | **Advisor Workspace** | CAs/advisors (role `ADVISOR`) invite clients by email; after client acceptance they see an aggregated, read-only workspace (goals, holdings/XIRR, documents, deadlines, recent checks) with notes and JSON report export. Demo advisor: `advisor@nrisimplifier.local` / `AdvisorChangeMe123!` |
 | **PWA (offline)** | Installable app with service worker: static assets cache-first, API GETs network-first with offline fallback, offline banner; auth/write requests are never cached |
-| **Hindi (हिन्दी) UI** | EN/हिं toggle persisted per device with browser-language detection; applied across navigation, landing, onboarding, dashboard, eligibility, simulator, assistant, checklist, comparison, tax, calendar, capital gains, portfolio, goals, family, vault, alerts, rule explorer, advisor, settings and auth — page titles, form labels, buttons and key explanatory copy (server-provided rule/tax narratives remain English) |
+| **Hindi (हिन्दी) UI** | EN/हिं toggle persisted per device with browser-language detection; applied across navigation, landing, onboarding, dashboard, eligibility, simulator, assistant, checklist, comparison, tax, calendar, capital gains, portfolio, goals, family, vault, alerts, rule explorer, advisor, settings and auth — including server-generated content (eligibility summaries, all 59 rule explanations, category guidance, tax/capital-gains narratives, compliance calendar, goal suggestions) via `lang` on the API |
 | **Email delivery** | SMTP (nodemailer) with webhook-relay fallback and log-only mode; used for watchlist rule-change alerts and welcome mail, never throws into request paths |
 | **Admin Panel** | Rule management (add/edit/delete), source URLs, review status, unresolved cases, regulatory updates, user rule reports |
 | **Security** | JWT access/refresh tokens (httpOnly cookies), bcrypt password hashing, ownership-based authorization, account lockout, CSRF tokens |
@@ -311,7 +311,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (161 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (172 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:

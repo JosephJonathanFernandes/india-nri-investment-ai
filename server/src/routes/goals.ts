@@ -5,7 +5,8 @@ import { validate, apiError } from '../middleware/validation';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { auditLog } from '../middleware/audit';
 import { projectGoal } from '../services/goalPlanner';
-import { evaluateEligibility, OUTCOME_LABELS } from '../services/eligibilityEngine';
+import { evaluateEligibility, outcomeLabels } from '../services/eligibilityEngine';
+import { parseLang, type ServerLang } from '../services/serverI18n';
 
 const router = Router();
 router.use(requireAuth);
@@ -18,6 +19,7 @@ const goalSchema = z.object({
   expectedReturnPct: z.number().min(0).max(40).optional(),
   targetDate: z.string().min(1, 'Target date is required'),
   notes: z.string().max(500).optional(),
+  lang: z.enum(['en', 'hi']).optional(),
 });
 
 const patchSchema = goalSchema.partial();
@@ -28,8 +30,9 @@ const SUGGESTIONS: Record<string, string[]> = {
   LONG: ['Indian Mutual Funds', 'Listed Indian Equities', 'Exchange-Traded Funds (ETFs)'],
 };
 
-async function enrich(goal: any) {
-  const projection = projectGoal(goal);
+async function enrich(goal: any, lang: ServerLang = 'en') {
+  const projection = projectGoal(goal, new Date(), lang);
+  const labels = outcomeLabels(lang);
   const suggestedCategories = SUGGESTIONS[projection.horizonLabel] ?? [];
 
   // Best-effort eligibility preview for the signed-in profile.
@@ -38,16 +41,19 @@ async function enrich(goal: any) {
   if (profile?.countryOfResidence && profile?.residencyStatus) {
     for (const category of suggestedCategories) {
       try {
-        const result = await evaluateEligibility({
-          countryOfResidence: profile.countryOfResidence,
-          residencyStatus: profile.residencyStatus,
-          category,
-          existingBanking: profile.existingBanking ?? [],
-        });
+        const result = await evaluateEligibility(
+          {
+            countryOfResidence: profile.countryOfResidence,
+            residencyStatus: profile.residencyStatus,
+            category,
+            existingBanking: profile.existingBanking ?? [],
+          },
+          lang
+        );
         eligibilityPreview.push({
           category,
           outcome: result.overallOutcome,
-          label: OUTCOME_LABELS[result.overallOutcome] ?? result.overallOutcome,
+          label: labels[result.overallOutcome] ?? result.overallOutcome,
         });
       } catch {
         // Preview is advisory; never fail the goal payload for it.
@@ -71,40 +77,46 @@ async function assertOwned(req: AuthRequest, id: string, res: any) {
   return goal;
 }
 
+function langOf(req: AuthRequest): ServerLang {
+  const q = (req.query as any)?.lang ?? (req.body as any)?.lang;
+  return parseLang(q, req.headers['accept-language'] as string | undefined);
+}
+
 /** GET /api/goals */
 router.get('/', async (req: AuthRequest, res) => {
+  const lang = langOf(req);
   const goals = await db.listGoalsByUser(req.user!.userId);
-  res.json({ goals: await Promise.all(goals.map(enrich)) });
+  res.json({ goals: await Promise.all(goals.map((g) => enrich(g, lang))) });
 });
 
 /** POST /api/goals */
 router.post('/', validate(goalSchema), auditLog('GOAL_CREATE', 'Goal'), async (req: AuthRequest, res) => {
-  const data = req.body as z.infer<typeof goalSchema>;
+  const { lang: _lang, ...data } = req.body as z.infer<typeof goalSchema>;
   const goal = await db.createGoal({
     ...data,
     targetDate: new Date(data.targetDate),
     userId: req.user!.userId,
   });
-  res.status(201).json({ goal: await enrich(goal) });
+  res.status(201).json({ goal: await enrich(goal, langOf(req)) });
 });
 
 /** GET /api/goals/:id */
 router.get('/:id', async (req: AuthRequest, res) => {
   const goal = await assertOwned(req, req.params.id, res);
   if (!goal) return;
-  res.json({ goal: await enrich(goal) });
+  res.json({ goal: await enrich(goal, langOf(req)) });
 });
 
 /** PUT /api/goals/:id */
 router.put('/:id', validate(patchSchema), async (req: AuthRequest, res) => {
   const goal = await assertOwned(req, req.params.id, res);
   if (!goal) return;
-  const data = req.body as z.infer<typeof patchSchema>;
+  const { lang: _lang, ...data } = req.body as z.infer<typeof patchSchema>;
   const updated = await db.updateGoal(goal.id, {
     ...data,
     ...(data.targetDate !== undefined ? { targetDate: new Date(data.targetDate) } : {}),
   });
-  res.json({ goal: await enrich(updated) });
+  res.json({ goal: await enrich(updated, langOf(req)) });
 });
 
 /** DELETE /api/goals/:id */

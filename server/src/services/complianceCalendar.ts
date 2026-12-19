@@ -28,10 +28,13 @@ export interface ComplianceCalendar {
   disclaimer: string;
 }
 
+import { localizeCalendarEvent, calendarDisclaimer, type ServerLang } from './serverI18n';
+
 interface BuildOptions {
   residencyStatus?: string;
   countryOfResidence?: string;
   now?: Date;
+  lang?: ServerLang;
 }
 
 const ITR_URL = 'https://www.incometax.gov.in/';
@@ -215,11 +218,16 @@ export function buildComplianceCalendar(opts: BuildOptions = {}): ComplianceCale
     });
   }
 
+  const lang: ServerLang = opts.lang ?? 'en';
+  const localize = (e: CalendarEvent): CalendarEvent => ({
+    ...e,
+    ...localizeCalendarEvent(lang, e),
+  });
+
   return {
-    events,
-    eventDriven,
+    events: events.map(localize),
+    eventDriven: eventDriven.map(localize),
     generatedAt: now.toISOString(),
-    disclaimer:
-      'Advisory calendar only. Statutory dates can be extended or changed and may not apply to you. Verify with the Income Tax Department of India or a qualified tax professional.',
+    disclaimer: calendarDisclaimer(lang),
   };
 }

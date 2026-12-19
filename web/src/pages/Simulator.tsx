@@ -25,7 +25,7 @@ let nextScenarioId = 3;
 
 export default function Simulator() {
   const { profile, user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const prefill = {
@@ -96,6 +96,7 @@ export default function Simulator() {
         '/eligibility/simulate',
         {
           category,
+          lang: language,
           scenarios: scenarios.map((s) => ({
             label: s.label,
             countryOfResidence: s.country,

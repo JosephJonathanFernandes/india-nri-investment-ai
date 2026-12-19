@@ -166,6 +166,20 @@ describe('API Integration', () => {
       expect(data.checkId).toBeDefined();
     });
 
+    it('should return Hindi summary, labels and explanations with lang=hi', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/eligibility/check',
+        { category: 'Indian Mutual Funds', lang: 'hi' },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.summary).toContain('उपलब्ध हो सकता है');
+      expect(data.overallLabel).toBe('संभावित रूप से पात्र');
+      expect(data.results[0].explanation).toContain('म्युचुअल फंड');
+      expect(data.results[0].label).toBe('संभावित रूप से पात्र');
+    });
+
     it('should return insufficient info without profile', async () => {
       // Create a separate user without profile
       const { status, data } = await request('POST', '/api/auth/register', {
@@ -325,6 +339,26 @@ describe('API Integration', () => {
       expect(status).toBe(200);
       expect(data.estimate.available).toBe(true);
       expect(data.estimate.gainOrLoss).toBe(200000);
+    });
+
+    it('should return Hindi narratives when lang=hi', async () => {
+      const { status, data } = await request(
+        'POST',
+        '/api/tax/estimate',
+        {
+          investmentType: 'Indian Mutual Funds (Equity)',
+          investmentAmount: 1000000,
+          purchaseValue: 800000,
+          saleValue: 1000000,
+          holdingPeriodYears: 2,
+          countryOfTaxResidence: 'United States',
+          lang: 'hi',
+        },
+        authToken
+      );
+      expect(status).toBe(200);
+      expect(data.estimate.indianTaxConsiderations).toContain('दर्शनीय');
+      expect(data.estimate.limitations[0]).toContain('शैक्षिक चित्रण');
     });
 
     it('should mark as illustrative', async () => {

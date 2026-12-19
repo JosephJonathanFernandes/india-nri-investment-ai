@@ -6,6 +6,8 @@
  * Assumptions are explicit inputs: returns are illustrative, not forecasts.
  */
 
+import { goalSuggestion, type ServerLang } from './serverI18n';
+
 export interface GoalLike {
   targetAmount: number;
   currentAmount: number;
@@ -45,7 +47,11 @@ function fvSeries(pmt: number, monthlyRate: number, months: number): number {
   return (pmt * (Math.pow(1 + monthlyRate, months) - 1)) / monthlyRate;
 }
 
-export function projectGoal(goal: GoalLike, now: Date = new Date()): GoalProjection {
+export function projectGoal(
+  goal: GoalLike,
+  now: Date = new Date(),
+  lang: ServerLang = 'en'
+): GoalProjection {
   const targetDate = goal.targetDate instanceof Date ? goal.targetDate : new Date(goal.targetDate);
   const diffMs = targetDate.getTime() - now.getTime();
   const monthsRemaining = Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24 * 30.4375)));
@@ -79,12 +85,7 @@ export function projectGoal(goal: GoalLike, now: Date = new Date()): GoalProject
   const horizonLabel: GoalProjection['horizonLabel'] =
     yearsRemaining < 3 ? 'SHORT' : yearsRemaining <= 7 ? 'MEDIUM' : 'LONG';
 
-  const suggestion =
-    horizonLabel === 'SHORT'
-      ? 'Short horizon: favor capital preservation (deposits, liquid/short-duration debt). Market-linked options carry sequencing risk you cannot wait out.'
-      : horizonLabel === 'MEDIUM'
-        ? 'Medium horizon: a balanced mix (hybrid funds, debt laddering) is typically considered; check eligibility and tax treatment per category.'
-        : 'Long horizon: equity exposure has time to compound. Review the category-level eligibility for your country and residency before investing.';
+  const suggestion = goalSuggestion(lang, horizonLabel);
 
   return {
     monthsRemaining,

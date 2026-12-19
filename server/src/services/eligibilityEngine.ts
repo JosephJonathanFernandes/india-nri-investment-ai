@@ -11,6 +11,15 @@
  */
 
 import { db, type StoreEligibilityRule, type StoreInvestmentCategory } from '../db';
+import {
+  engineSummary,
+  hindiRuleExplanation,
+  hindiCategoryFields,
+  outcomeLabels,
+  type ServerLang,
+} from './serverI18n';
+
+export { outcomeLabels };
 
 export type EligibilityOutcome =
   | 'POTENTIALLY_ELIGIBLE'
@@ -225,7 +234,10 @@ function formatAmount(n: number): string {
  * Also reports conflicts between matched rules and which inputs were missing,
  * so the UI can explain the verdict and ask for the right additional details.
  */
-export async function evaluateEligibility(input: EligibilityInput): Promise<EligibilityEvaluation> {
+export async function evaluateEligibility(
+  input: EligibilityInput,
+  lang: ServerLang = 'en'
+): Promise<EligibilityEvaluation> {
   const categories = await db.listInvestmentCategories(true);
   let category = categories.find(
     (c: StoreInvestmentCategory) =>
@@ -290,17 +302,20 @@ export async function evaluateEligibility(input: EligibilityInput): Promise<Elig
 
     // A rule matches if all its conditions are met (AND semantics within a rule).
     if (allMet && (conditions.length > 0 || anyMet)) {
+      const categoryName = category ? category.name : input.category;
+      const catHi = lang === 'hi' ? hindiCategoryFields(categoryName) : undefined;
       matched.push({
         ruleId: rule.ruleId,
-        category: category ? category.name : input.category,
+        category: categoryName,
         outcome: normalizeOutcome(rule.outcome),
-        explanation: rule.explanation,
-        conditions: rule.conditionsDetail ?? null,
+        explanation:
+          lang === 'hi' ? (hindiRuleExplanation(rule.ruleId) ?? rule.explanation) : rule.explanation,
+        conditions: catHi?.conditionsDetail ?? rule.conditionsDetail ?? null,
         exceptions: rule.exceptions ?? null,
-        accountType: rule.accountType ?? null,
-        documentation: rule.documentation ?? null,
-        repatriation: rule.repatriation ?? null,
-        taxConsiderations: rule.taxConsiderations ?? null,
+        accountType: catHi?.accountType ?? rule.accountType ?? null,
+        documentation: catHi?.documentation ?? rule.documentation ?? null,
+        repatriation: catHi?.repatriation ?? rule.repatriation ?? null,
+        taxConsiderations: catHi?.taxConsiderations ?? rule.taxConsiderations ?? null,
         sourceUrl: rule.sourceUrl ?? null,
         sourceName: rule.sourceName ?? null,
         effectiveFrom: rule.effectiveFrom ?? null,
@@ -315,7 +330,7 @@ export async function evaluateEligibility(input: EligibilityInput): Promise<Elig
     }
   }
 
-  const overall = computeOverallOutcome(matched);
+  const overall = computeOverallOutcome(matched, lang);
 
   // Group matched rules by outcome so conflicts are explicit and traceable.
   const byOutcome = new Map<EligibilityOutcome, string[]>();
@@ -345,7 +360,7 @@ export async function evaluateEligibility(input: EligibilityInput): Promise<Elig
  * Conflict policy: if matching rules disagree on the outcome category, the
  * result is UNRESOLVED (manual review) rather than arbitrarily picking one.
  */
-function computeOverallOutcome(rules: MatchedRule[]): {
+function computeOverallOutcome(rules: MatchedRule[], lang: ServerLang = 'en'): {
   outcome: EligibilityOutcome;
   summary: string;
   unresolved: boolean;
@@ -353,8 +368,13 @@ function computeOverallOutcome(rules: MatchedRule[]): {
   if (rules.length === 0) {
     return {
       outcome: 'INSUFFICIENT_INFO',
-      summary:
-        'No applicable eligibility rules were found for your profile and the selected investment. This does not mean the investment is restricted — it means we cannot determine eligibility from the rules currently on file.',
+      summary: engineSummary(lang, {
+        outcome: 'INSUFFICIENT_INFO',
+        unresolved: false,
+        hasRestriction: false,
+        hasVerification: false,
+        noRules: true,
+      }),
       unresolved: false,
     };
   }
@@ -364,46 +384,23 @@ function computeOverallOutcome(rules: MatchedRule[]): {
   const hasVerification = rules.some((r) => r.outcome === 'VERIFICATION_REQUIRED');
   let outcome: EligibilityOutcome;
   let unresolved = false;
-  let summary: string;
 
   if (outcomes.length === 1) {
     outcome = outcomes[0];
     unresolved = false;
-    switch (outcome) {
-      case 'POTENTIALLY_ELIGIBLE':
-        summary =
-          'General rules suggest this investment may be available to you, subject to the conditions and account requirements listed below.';
-        break;
-      case 'POTENTIAL_RESTRICTION':
-        summary =
-          'A relevant rule or country-specific limitation may apply. Please review the restriction details and confirm with an authorized financial institution before proceeding.';
-        break;
-      case 'VERIFICATION_REQUIRED':
-        summary =
-          'More information or confirmation from an authorized financial institution is necessary before eligibility can be determined.';
-        break;
-      case 'INSUFFICIENT_INFO':
-        summary =
-          'The available rules do not provide enough information to determine eligibility reliably.';
-        break;
-      default:
-        summary = 'Eligibility could not be determined from the available rules.';
-    }
   } else {
     // Conflicting outcomes -> unresolved for manual review.
     unresolved = true;
     outcome = 'UNRESOLVED';
-    if (hasRestriction) {
-      summary =
-        'Matching rules give conflicting guidance, including a possible country-specific restriction. This case requires manual review by our compliance team before any investment decision.';
-    } else if (hasVerification) {
-      summary =
-        'Matching rules give conflicting guidance. Additional verification from an authorized financial institution is required.';
-    } else {
-      summary =
-        'Matching rules give conflicting guidance. This case has been flagged for manual review.';
-    }
   }
+
+  const summary = engineSummary(lang, {
+    outcome,
+    unresolved,
+    hasRestriction,
+    hasVerification,
+    noRules: false,
+  });
 
   return { outcome, summary, unresolved: unresolved };
 }
