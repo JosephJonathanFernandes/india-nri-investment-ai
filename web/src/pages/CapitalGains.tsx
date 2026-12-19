@@ -202,8 +202,7 @@ export default function CapitalGains() {
               {t('page.capitalGains')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Work out illustrative Indian capital-gains tax across lots, then review the
-              documents needed to repatriate the proceeds. Not a tax computation.
+              {t('cg.subtitle')}
             </p>
           </div>
           {report && (
@@ -216,7 +215,7 @@ export default function CapitalGains() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <Card className="lg:col-span-2">
             <CardHeader className="p-5 pb-3">
-              <CardTitle>Lots to report</CardTitle>
+              <CardTitle>{t('cg.lotsTitle')}</CardTitle>
               <CardDescription>
                 Add each purchase/sale pair. Amounts in INR; dates drive the holding-period
                 classification.
@@ -247,7 +246,7 @@ export default function CapitalGains() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Label (optional)
+                          {t('cg.labelOptional')}
                         </label>
                         <Input
                           value={lot.label}
@@ -258,7 +257,7 @@ export default function CapitalGains() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Asset type
+                          {t('cg.assetType')}
                         </label>
                         <Select
                           value={lot.assetType}
@@ -274,7 +273,7 @@ export default function CapitalGains() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Purchase value (INR)
+                          {t('tax.purchaseValue')}
                         </label>
                         <Input
                           type="number"
@@ -287,7 +286,7 @@ export default function CapitalGains() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Sale value (INR)
+                          {t('tax.saleValue')}
                         </label>
                         <Input
                           type="number"
@@ -300,7 +299,7 @@ export default function CapitalGains() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Purchase date
+                          {t('cg.purchaseDate')}
                         </label>
                         <Input
                           type="date"
@@ -312,7 +311,7 @@ export default function CapitalGains() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Sale date
+                          {t('cg.saleDate')}
                         </label>
                         <Input
                           type="date"
@@ -324,7 +323,7 @@ export default function CapitalGains() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Expenses (optional)
+                          {t('cg.expenses')}
                         </label>
                         <Input
                           type="number"
@@ -336,7 +335,7 @@ export default function CapitalGains() {
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          TDS paid (optional)
+                          {t('cg.tdsPaid')}
                         </label>
                         <Input
                           type="number"
@@ -353,7 +352,7 @@ export default function CapitalGains() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Country of tax residence (for DTAA notes)
+                      {t('cg.countryLabel')}
                     </label>
                     <Select value={country} onChange={(e) => setCountry(e.target.value)}>
                       <option value="">Not specified</option>
@@ -366,7 +365,7 @@ export default function CapitalGains() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Financial year label (optional)
+                      {t('cg.fyLabel')}
                     </label>
                     <Input
                       value={financialYear}
@@ -382,11 +381,11 @@ export default function CapitalGains() {
                     variant="outline"
                     onClick={() => setLots((prev) => [...prev, newLot()])}
                   >
-                    <Plus className="w-4 h-4 mr-1" /> Add lot
+                    <Plus className="w-4 h-4 mr-1" /> {t('cg.addLot')}
                   </Button>
                   <Button type="submit" variant="emerald" disabled={loading}>
                     <Calculator className="w-4 h-4 mr-1" />
-                    {loading ? 'Estimating...' : 'Estimate tax & repatriation'}
+                    {loading ? t('cg.estimating') : t('cg.estimate')}
                   </Button>
                 </div>
 

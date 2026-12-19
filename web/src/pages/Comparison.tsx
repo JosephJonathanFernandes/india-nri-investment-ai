@@ -244,20 +244,19 @@ export default function Comparison() {
               {t('page.comparison')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Compare investment categories by eligibility, risk, liquidity, repatriation, and tax
-              complexity. Not investment advice.
+              {t('cmp.subtitle')}
             </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setSelected([])}>
-              Clear all
+              {t('cmp.clearAll')}
             </Button>
           </div>
         </div>
 
         <Card className="mb-8">
           <CardHeader className="p-5 pb-3">
-            <CardTitle>Select categories to compare</CardTitle>
+            <CardTitle>{t('cmp.selectTitle')}</CardTitle>
             <CardDescription className="text-sm">
               Choose up to 4 categories. Your profile: {profile?.countryOfResidence} &middot;{' '}
               {profile?.residencyStatus}.
@@ -288,7 +287,7 @@ export default function Comparison() {
             {/* Visual chart */}
             <Card>
               <CardHeader className="p-5 pb-3">
-                <CardTitle>Risk &amp; liquidity at a glance</CardTitle>
+                <CardTitle>{t('cmp.riskTitle')}</CardTitle>
                 <CardDescription className="text-sm">
                   Illustrative scores (1&ndash;5). Legal availability does not imply suitability.
                 </CardDescription>
@@ -344,7 +343,7 @@ export default function Comparison() {
               <Card>
                 <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
                   <div>
-                    <CardTitle>Side-by-side comparison</CardTitle>
+                    <CardTitle>{t('cmp.sideBySide')}</CardTitle>
                     <CardDescription className="text-sm">
                       General eligibility considerations are illustrative unless marked verified.
                     </CardDescription>
@@ -459,7 +458,7 @@ export default function Comparison() {
         {savedComparisons.length > 0 && (
           <Card className="mb-8">
             <CardHeader className="p-5 pb-3 flex items-center justify-between">
-              <CardTitle>Saved comparisons</CardTitle>
+              <CardTitle>{t('cmp.saved')}</CardTitle>
               <Button
                 variant="outline"
                 size="sm"

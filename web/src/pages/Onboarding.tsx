@@ -1,6 +1,8 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import type { TranslationKey } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -65,14 +67,14 @@ const REPATRIATION = [
 const BANKING = ['NRE account', 'NRO account', 'FCNR deposit', 'None', 'Unsure'];
 
 const STEPS: Record<Step, { title: string; desc: string }> = {
-  1: { title: 'Country of residence', desc: 'Where do you currently live?' },
-  2: { title: 'Residency & identity', desc: 'Your NRI / OCI / other status.' },
-  3: { title: 'Investment objectives', desc: 'What are you investing for?' },
-  4: { title: 'Risk preference', desc: 'How much risk are you comfortable with?' },
-  5: { title: 'Investment amount', desc: 'Approximate amount you plan to invest (INR).' },
-  6: { title: 'Repatriation preference', desc: 'Do you need to move proceeds abroad?' },
-  7: { title: 'Existing banking', desc: 'Which Indian accounts do you already hold?' },
-  8: { title: 'Profile summary', desc: 'Review your details before finishing.' },
+  1: { title: 'ob.stepCountryT', desc: 'ob.stepCountryD' },
+  2: { title: 'ob.stepResidencyT', desc: 'ob.stepResidencyD' },
+  3: { title: 'ob.stepObjectivesT', desc: 'ob.stepObjectivesD' },
+  4: { title: 'ob.stepRiskT', desc: 'ob.stepRiskD' },
+  5: { title: 'ob.stepAmountT', desc: 'ob.stepAmountD' },
+  6: { title: 'ob.stepRepatriationT', desc: 'ob.stepRepatriationD' },
+  7: { title: 'ob.stepBankingT', desc: 'ob.stepBankingD' },
+  8: { title: 'ob.stepSummaryT', desc: 'ob.stepSummaryD' },
 };
 
 type FormData = {
@@ -87,6 +89,7 @@ type FormData = {
 
 export default function Onboarding() {
   const { updateProfile, fetchProfile } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<FormData>({
@@ -192,7 +195,7 @@ export default function Onboarding() {
               <span className="text-sm font-medium text-navy-900 dark:text-white">
                 Step {step} of 8
               </span>
-              <span className="text-xs text-muted-foreground">{current.title}</span>
+              <span className="text-xs text-muted-foreground">{t(current.title as TranslationKey)}</span>
             </div>
             <div className="h-2 w-full rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
               <div
@@ -200,14 +203,14 @@ export default function Onboarding() {
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="text-xs text-muted-foreground mt-2">{current.desc}</p>
+            <p className="text-xs text-muted-foreground mt-2">{t(current.desc as TranslationKey)}</p>
           </div>
 
           {/* Step content */}
           <CardContent className="p-6 space-y-6 min-h-[320px]">
             {step === 1 && (
               <>
-                <CardTitle className="text-xl">Country of residence</CardTitle>
+                <CardTitle className="text-xl">{t('ob.stepCountryT')}</CardTitle>
                 <CardDescription>This affects which investment rules apply to you.</CardDescription>
                 <Select
                   label="Country"
@@ -215,7 +218,7 @@ export default function Onboarding() {
                   onChange={(e) => setField('countryOfResidence', e.target.value)}
                   error={errors.countryOfResidence}
                 >
-                  <option value="">Select a country</option>
+                  <option value="">{t('ob.selectCountry')}</option>
                   {COUNTRIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -236,7 +239,7 @@ export default function Onboarding() {
                   onChange={(e) => setField('residencyStatus', e.target.value)}
                   error={errors.residencyStatus}
                 >
-                  <option value="">Select your status</option>
+                  <option value="">{t('ob.selectStatus')}</option>
                   {RESIDENCY_STATUS.map((s) => (
                     <option key={s} value={s}>
                       {s}
@@ -250,7 +253,7 @@ export default function Onboarding() {
             )}
             {step === 3 && (
               <>
-                <CardTitle className="text-xl">Investment objectives</CardTitle>
+                <CardTitle className="text-xl">{t('ob.stepObjectivesT')}</CardTitle>
                 <CardDescription>Select all that apply.</CardDescription>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                   {OBJECTIVES.map((o) => (
@@ -286,7 +289,7 @@ export default function Onboarding() {
             )}
             {step === 4 && (
               <>
-                <CardTitle className="text-xl">Risk preference</CardTitle>
+                <CardTitle className="text-xl">{t('ob.stepRiskT')}</CardTitle>
                 <CardDescription>How much fluctuation in value can you tolerate?</CardDescription>
                 <div className="grid grid-cols-1 gap-3">
                   {RISK.map((r) => (
@@ -312,7 +315,7 @@ export default function Onboarding() {
             )}
             {step === 5 && (
               <>
-                <CardTitle className="text-xl">Investment amount</CardTitle>
+                <CardTitle className="text-xl">{t('ob.stepAmountT')}</CardTitle>
                 <CardDescription>Approximate amount you plan to invest, in INR.</CardDescription>
                 <Select
                   label="Amount range"
@@ -320,7 +323,7 @@ export default function Onboarding() {
                   onChange={(e) => setField('investmentAmountRange', e.target.value)}
                   error={errors.investmentAmountRange}
                 >
-                  <option value="">Select a range</option>
+                  <option value="">{t('ob.selectRange')}</option>
                   {AMOUNTS.map((a) => (
                     <option key={a} value={a}>
                       {a}
@@ -331,7 +334,7 @@ export default function Onboarding() {
             )}
             {step === 6 && (
               <>
-                <CardTitle className="text-xl">Repatriation preference</CardTitle>
+                <CardTitle className="text-xl">{t('ob.stepRepatriationT')}</CardTitle>
                 <CardDescription>
                   Whether you want to move proceeds back to your country of residence.
                 </CardDescription>
@@ -359,7 +362,7 @@ export default function Onboarding() {
             )}
             {step === 7 && (
               <>
-                <CardTitle className="text-xl">Existing banking arrangements</CardTitle>
+                <CardTitle className="text-xl">{t('ob.bankingArrangements')}</CardTitle>
                 <CardDescription>Select all Indian accounts you hold (optional).</CardDescription>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                   {BANKING.map((b) => (
@@ -388,43 +391,43 @@ export default function Onboarding() {
             )}
             {step === 8 && (
               <>
-                <CardTitle className="text-xl">Profile summary</CardTitle>
+                <CardTitle className="text-xl">{t('ob.stepSummaryT')}</CardTitle>
                 <CardDescription>
                   Review your details. You can edit them later in Settings.
                 </CardDescription>
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between border-b border-gray-100 dark:border-white/10 pb-2">
-                    <span className="text-gray-600 dark:text-gray-400">Country of residence</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('ob.sumCountry')}</span>
                     <span className="text-navy-900 dark:text-white">{form.countryOfResidence}</span>
                   </div>
                   <div className="flex justify-between border-b border-gray-100 dark:border-white/10 pb-2">
-                    <span className="text-gray-600 dark:text-gray-400">Residency status</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('ob.sumStatus')}</span>
                     <span className="text-navy-900 dark:text-white">{form.residencyStatus}</span>
                   </div>
                   <div className="flex justify-between border-b border-gray-100 dark:border-white/10 pb-2">
-                    <span className="text-gray-600 dark:text-gray-400">Objectives</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('ob.sumObjectives')}</span>
                     <span className="text-navy-900 dark:text-white">
                       {form.investmentObjectives.join(', ') || '—'}
                     </span>
                   </div>
                   <div className="flex justify-between border-b border-gray-100 dark:border-white/10 pb-2">
-                    <span className="text-gray-600 dark:text-gray-400">Risk preference</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('ob.sumRisk')}</span>
                     <span className="text-navy-900 dark:text-white">{form.riskPreference}</span>
                   </div>
                   <div className="flex justify-between border-b border-gray-100 dark:border-white/10 pb-2">
-                    <span className="text-gray-600 dark:text-gray-400">Investment amount</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('ob.sumAmount')}</span>
                     <span className="text-navy-900 dark:text-white">
                       {form.investmentAmountRange}
                     </span>
                   </div>
                   <div className="flex justify-between border-b border-gray-100 dark:border-white/10 pb-2">
-                    <span className="text-gray-600 dark:text-gray-400">Repatriation</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('ob.sumRepatriation')}</span>
                     <span className="text-navy-900 dark:text-white">
                       {form.repatriationPreference}
                     </span>
                   </div>
                   <div className="flex justify-between border-b border-gray-100 dark:border-white/10 pb-2">
-                    <span className="text-gray-600 dark:text-gray-400">Existing banking</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('ob.sumBanking')}</span>
                     <span className="text-navy-900 dark:text-white">
                       {form.existingBanking.join(', ') || 'None'}
                     </span>
@@ -447,16 +450,16 @@ export default function Onboarding() {
             <div className="flex items-center gap-3">
               {step > 1 && (
                 <Button variant="outline" onClick={back} disabled={submitting}>
-                  <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                  <ChevronLeft className="w-4 h-4 mr-1" /> {t('ob.back')}
                 </Button>
               )}
               {step < 8 ? (
                 <Button variant="emerald" onClick={next} disabled={submitting}>
-                  Continue <ChevronRight className="ml-2 w-4 h-4" />
+                  {t('ob.continue')} <ChevronRight className="ml-2 w-4 h-4" />
                 </Button>
               ) : (
                 <Button variant="emerald" onClick={finish} disabled={submitting}>
-                  Finish & Continue <ChevronRight className="ml-2 w-4 h-4" />
+                  {t('ob.finish')} <ChevronRight className="ml-2 w-4 h-4" />
                 </Button>
               )}
             </div>

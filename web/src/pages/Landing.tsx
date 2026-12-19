@@ -17,27 +17,23 @@ import { useLanguage } from '@/context/LanguageContext';
 
 const features = [
   {
-    title: 'Investment Eligibility',
-    description:
-      'Check which Indian investments may be available to you based on your country of residence and residency status.',
+    title: 'landing.f1t',
+    description: 'landing.f1d',
     icon: Shield,
   },
   {
-    title: 'Regulatory Guidance',
-    description:
-      'Plain-language explanations of RBI, SEBI, and FEMA rules that apply to NRI investors.',
+    title: 'landing.f2t',
+    description: 'landing.f2d',
     icon: FileText,
   },
   {
-    title: 'Tax Awareness',
-    description:
-      'Understand Indian capital gains, withholding tax, and repatriation considerations before you invest.',
+    title: 'landing.f3t',
+    description: 'landing.f3d',
     icon: BarChart3,
   },
   {
-    title: 'Repatriation Planning',
-    description:
-      'Learn how to move investment proceeds back to your country of residence within legal limits.',
+    title: 'landing.f4t',
+    description: 'landing.f4d',
     icon: Smartphone,
   },
 ];
@@ -111,7 +107,7 @@ export default function Landing() {
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl font-bold tracking-tight mb-4">{t('landing.builtFor')}</h2>
             <p className="text-gray-600 dark:text-gray-400">
-              Simplify complex Indian investment regulations into clear, actionable guidance.
+              {t('landing.subBuilt')}
             </p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -122,9 +118,9 @@ export default function Landing() {
                   <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-4">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="font-semibold text-navy-900 dark:text-white mb-2">{f.title}</h3>
+                  <h3 className="font-semibold text-navy-900 dark:text-white mb-2">{t(f.title as any)}</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {f.description}
+                    {t(f.description as any)}
                   </p>
                 </Card>
               );
@@ -139,26 +135,26 @@ export default function Landing() {
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl font-bold tracking-tight mb-4">{t('landing.dashboardPreview')}</h2>
             <p className="text-gray-600 dark:text-gray-400">
-              See your eligibility summary, saved options, and next steps in one place.
+              {t('landing.subDashboard')}
             </p>
           </div>
           <div className="max-w-5xl mx-auto rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-navy-800 p-6 shadow-sm">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div className="flex items-center gap-3 text-sm">
                 <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                <span>2 potentially eligible investments</span>
+                <span>{t('landing.statEligible2')}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <div className="w-2 h-2 rounded-full bg-amber-500"></div>
-                <span>1 item needs verification</span>
+                <span>{t('landing.statVerify1')}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                <span>3 saved investment options</span>
+                <span>{t('landing.statSaved3')}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <div className="w-2 h-2 rounded-full bg-purple-500"></div>
-                <span>Onboarding complete</span>
+                <span>{t('landing.statOnboarded')}</span>
               </div>
             </div>
             <div className="h-48 rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden flex">
@@ -171,16 +167,16 @@ export default function Landing() {
                 </div>
               </div>
               <div className="w-2/3 p-6">
-                <h4 className="font-semibold mb-2">Mutual Funds (US)</h4>
+                <h4 className="font-semibold mb-2">{t('landing.previewTitle')}</h4>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                  Potentially eligible — NRE account required. Repatriable on NRE basis.
+                  {t('landing.previewText')}
                 </p>
                 <div className="flex gap-2">
                   <span className="px-2 py-1 rounded text-xs font-medium border border-emerald-200 bg-emerald-50 text-emerald-800">
-                    Potentially eligible
+                    {t('landing.badgeEligible')}
                   </span>
                   <span className="px-2 py-1 rounded text-xs font-medium border border-purple-200 bg-purple-50 text-purple-800">
-                    Illustrative data
+                    {t('landing.badgeIllustrative')}
                   </span>
                 </div>
               </div>
@@ -199,18 +195,18 @@ export default function Landing() {
             {[
               {
                 step: '1',
-                title: 'Tell us your profile',
-                text: 'Country of residence, residency status (NRI/OCI), goals, and repatriation preference.',
+                title: t('landing.s1t'),
+                text: t('landing.s1d'),
               },
               {
                 step: '2',
-                title: 'Run an eligibility check',
-                text: 'Select an investment category and see which rules apply to you.',
+                title: t('landing.s2t'),
+                text: t('landing.s2d'),
               },
               {
                 step: '3',
-                title: 'Review & act',
-                text: 'Save options, download a document checklist, or ask the AI assistant.',
+                title: t('landing.s3t'),
+                text: t('landing.s3d'),
               },
             ].map((s) => (
               <div key={s.step} className="text-center">
@@ -234,16 +230,16 @@ export default function Landing() {
           <div className="max-w-3xl mx-auto space-y-4">
             {[
               {
-                q: 'Is this platform a substitute for professional advice?',
-                a: 'No. It provides educational guidance based on illustrative and verified rules. Always consult a qualified financial, tax, or legal professional before investing.',
+                q: t('landing.faq1q'),
+                a: t('landing.faq1a'),
               },
               {
-                q: 'Are the eligibility rules current law?',
-                a: 'Rules marked “ILLUSTRATIVE” are demonstration data, not current law. Verified rules carry official source URLs and verification dates.',
+                q: t('landing.faq2q'),
+                a: t('landing.faq2a'),
               },
               {
-                q: 'Do you store my passwords or banking credentials?',
-                a: 'No. We never request or store banking credentials or sensitive identity documents. Passwords are hashed.',
+                q: t('landing.faq3q'),
+                a: t('landing.faq3a'),
               },
             ].map((f) => (
               <div

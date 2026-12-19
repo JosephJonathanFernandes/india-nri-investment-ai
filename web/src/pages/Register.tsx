@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -9,6 +10,7 @@ import { Navbar } from '@/components/layout/Navbar';
 
 export default function Register() {
   const { register } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState({ name: '', email: '', password: '' });
@@ -56,16 +58,14 @@ export default function Register() {
 
           <Card className="p-6">
             <CardHeader>
-              <CardTitle>Create account</CardTitle>
-              <CardDescription>
-                Join to save your eligibility checks and investment options.
-              </CardDescription>
+              <CardTitle>{t('nav.createAccount')}</CardTitle>
+              <CardDescription>{t('reg.desc')}</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-navy-900 dark:text-white">
-                    Full name
+                    {t('reg.fullName')}
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
@@ -79,7 +79,7 @@ export default function Register() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-navy-900 dark:text-white">
-                    Email address
+                    {t('login.email')}
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
@@ -93,7 +93,7 @@ export default function Register() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-navy-900 dark:text-white">
-                    Password
+                    {t('login.password')}
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
@@ -104,18 +104,18 @@ export default function Register() {
                       onChange={(e) => setFields({ ...fields, password: e.target.value })}
                       className="pl-10"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">At least 8 characters</p>
+                    <p className="text-xs text-muted-foreground mt-1">{t('reg.passwordHint')}</p>
                   </div>
                 </div>
                 <Button type="submit" variant="emerald" className="w-full">
-                  Create account <ArrowRight className="ml-2 h-4 w-4" />
+                  {t('nav.createAccount')} <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </form>
             </CardContent>
           </Card>
 
           <p className="text-center mt-6 text-sm text-gray-600 dark:text-gray-400">
-            Already have an account?{' '}
+            {t('reg.haveAccount')}{' '}
             <Link
               to="/login"
               className="text-emerald-600 dark:text-emerald-400 font-medium hover:underline"
@@ -127,7 +127,7 @@ export default function Register() {
       </div>
       <footer className="mt-auto border-t border-gray-200 dark:border-white/10 bg-white dark:bg-navy-900 py-6">
         <div className="container mx-auto px-4 text-center text-xs text-gray-500 dark:text-gray-400">
-          Educational guidance only — not professional legal, tax, or investment advice.
+          {t('footer.tagline')}
         </div>
       </footer>
     </div>

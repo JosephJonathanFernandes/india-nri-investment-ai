@@ -145,8 +145,7 @@ export default function RuleExplorer() {
             {t('page.rules')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Browse the published rules behind eligibility verdicts, with sources and verification
-            dates. If something looks outdated, flag it for review.
+            {t('rx.subtitle')}
           </p>
         </div>
 
@@ -165,7 +164,7 @@ export default function RuleExplorer() {
             <form onSubmit={submitSearch} className="flex flex-col lg:flex-row gap-3">
               <div className="flex-1 flex gap-2">
                 <Input
-                  placeholder="Search by rule ID, explanation, source..."
+                  placeholder={t('rx.searchPlaceholder')}
                   value={searchDraft}
                   onChange={(e) => setSearchDraft(e.target.value)}
                   aria-label="Search rules"
@@ -184,7 +183,7 @@ export default function RuleExplorer() {
                   aria-label="Country filter"
                   className="sm:w-48"
                 >
-                  <option value="">All countries</option>
+                  <option value="">{t('rx.allCountries')}</option>
                   {COUNTRIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -200,7 +199,7 @@ export default function RuleExplorer() {
                   aria-label="Category filter"
                   className="sm:w-56"
                 >
-                  <option value="">All categories</option>
+                  <option value="">{t('rx.allCategories')}</option>
                   {(data?.categories ?? []).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -208,7 +207,7 @@ export default function RuleExplorer() {
                   ))}
                 </Select>
                 <Button type="button" variant="outline" onClick={resetFilters}>
-                  Reset
+                  {t('rx.reset')}
                 </Button>
               </div>
             </form>
@@ -233,7 +232,7 @@ export default function RuleExplorer() {
           </div>
         ) : rules.length === 0 ? (
           <Card className="p-10 text-center">
-            <p className="text-sm text-navy-900 dark:text-white">No rules match your filters.</p>
+            <p className="text-sm text-navy-900 dark:text-white">{t('rx.noMatch')}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Try another country or category, or clear the search.
             </p>
@@ -301,7 +300,7 @@ export default function RuleExplorer() {
                       onClick={() => openReport(rule)}
                       className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 px-2 py-1 transition-colors"
                     >
-                      <Flag className="w-3.5 h-3.5" /> Report outdated
+                      <Flag className="w-3.5 h-3.5" /> {t('rx.reportOutdated')}
                     </button>
                   </div>
                 </div>
@@ -323,7 +322,7 @@ export default function RuleExplorer() {
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - limit))}
               >
-                <ChevronLeft className="w-4 h-4 mr-1" /> Previous
+                <ChevronLeft className="w-4 h-4 mr-1" /> {t('rx.previous')}
               </Button>
               <Button
                 variant="outline"
@@ -331,7 +330,7 @@ export default function RuleExplorer() {
                 disabled={!data.hasMore}
                 onClick={() => setOffset(offset + limit)}
               >
-                Next <ChevronRight className="w-4 h-4 ml-1" />
+                {t('rx.next')} <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
           </div>

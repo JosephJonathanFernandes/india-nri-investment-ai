@@ -100,41 +100,41 @@ export default function Goals() {
             <Target className="w-6 h-6 text-emerald-600 dark:text-emerald-400" /> {t('page.goals')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Set a target corpus and date; we work out the monthly contribution it needs at your assumed return, and preview eligibility for fitting categories.
+            {t('goal.subtitle')}
           </p>
         </div>
 
         {error && <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 dark:border-red-900/30 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-sm">{error}</div>}
 
         <Card className="mb-8">
-          <CardHeader className="p-5 pb-3"><CardTitle>New goal</CardTitle></CardHeader>
+          <CardHeader className="p-5 pb-3"><CardTitle>{t('goal.newGoal')}</CardTitle></CardHeader>
           <CardContent className="p-5 pt-0">
             <form onSubmit={createGoal} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Goal name</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('goal.name')}</label>
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Retirement corpus" required />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Target amount (INR)</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('goal.targetAmount')}</label>
                 <Input type="number" min="1" step="any" value={form.targetAmount} onChange={(e) => setForm({ ...form, targetAmount: e.target.value })} required />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Target date</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('goal.targetDate')}</label>
                 <Input type="date" value={form.targetDate} onChange={(e) => setForm({ ...form, targetDate: e.target.value })} required />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Already saved (INR)</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('goal.saved')}</label>
                 <Input type="number" min="0" step="any" value={form.currentAmount} onChange={(e) => setForm({ ...form, currentAmount: e.target.value })} />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Monthly contribution (INR)</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('goal.monthly')}</label>
                 <Input type="number" min="0" step="any" value={form.monthlyContribution} onChange={(e) => setForm({ ...form, monthlyContribution: e.target.value })} placeholder="Leave 0 to see the required amount" />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Assumed return (% p.a.)</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('goal.returnPct')}</label>
                 <Input type="number" min="0" max="40" step="any" value={form.expectedReturnPct} onChange={(e) => setForm({ ...form, expectedReturnPct: e.target.value })} />
               </div>
-              <div><Button type="submit" variant="emerald" disabled={saving}><Plus className="w-4 h-4 mr-1" /> {saving ? 'Creating…' : 'Create goal'}</Button></div>
+              <div><Button type="submit" variant="emerald" disabled={saving}><Plus className="w-4 h-4 mr-1" /> {saving ? 'Creating…' : t('goal.create')}</Button></div>
             </form>
           </CardContent>
         </Card>
@@ -142,7 +142,7 @@ export default function Goals() {
         {loading ? (
           <p className="text-sm text-gray-500">Loading goals…</p>
         ) : goals.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">No goals yet. Create your first one above.</Card>
+          <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">{t('goal.empty')}</Card>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {goals.map((goal) => {
@@ -160,7 +160,7 @@ export default function Goals() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={p.onTrack ? 'eligible' : 'restriction'}>
-                        {p.onTrack ? 'On track' : 'Needs more'}
+                        {p.onTrack ? t('goal.onTrack') : t('goal.needsMore')}
                       </Badge>
                       <button onClick={() => deleteGoal(goal.id)} className="text-gray-400 hover:text-red-500 transition-colors" aria-label={`Delete ${goal.name}`}>
                         <Trash2 className="w-4 h-4" />
@@ -180,19 +180,19 @@ export default function Goals() {
 
                   <div className="grid grid-cols-2 gap-2 text-xs mb-3">
                     <div className="rounded-lg bg-gray-50 dark:bg-white/5 p-2.5">
-                      <p className="text-gray-400">Projected corpus</p>
+                      <p className="text-gray-400">{t('goal.projected')}</p>
                       <p className="font-bold text-navy-900 dark:text-white">{formatInr(p.projectedCorpus)}</p>
                     </div>
                     <div className="rounded-lg bg-gray-50 dark:bg-white/5 p-2.5">
-                      <p className="text-gray-400">Required / month</p>
+                      <p className="text-gray-400">{t('goal.required')}</p>
                       <p className="font-bold text-navy-900 dark:text-white">{formatInr(p.requiredMonthlyContribution)}</p>
                     </div>
                     <div className="rounded-lg bg-gray-50 dark:bg-white/5 p-2.5">
-                      <p className="text-gray-400">You contribute</p>
+                      <p className="text-gray-400">{t('goal.youContribute')}</p>
                       <p className="font-bold text-navy-900 dark:text-white">{formatInr(goal.monthlyContribution)}</p>
                     </div>
                     <div className="rounded-lg bg-gray-50 dark:bg-white/5 p-2.5">
-                      <p className="text-gray-400">Shortfall</p>
+                      <p className="text-gray-400">{t('goal.shortfall')}</p>
                       <p className="font-bold text-navy-900 dark:text-white">{formatInr(p.shortfall)}</p>
                     </div>
                   </div>
@@ -202,7 +202,7 @@ export default function Goals() {
                   {goal.eligibilityPreview?.length > 0 && (
                     <div className="border-t border-gray-100 dark:border-white/10 pt-3">
                       <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1.5 flex items-center gap-1">
-                        <TrendingUp className="w-3.5 h-3.5" /> Eligibility preview ({goal.suggestedCategories?.join(', ')})
+                        <TrendingUp className="w-3.5 h-3.5" /> {t('goal.preview')} ({goal.suggestedCategories?.join(', ')})
                       </p>
                       <div className="space-y-1">
                         {goal.eligibilityPreview.map((e: any) => (

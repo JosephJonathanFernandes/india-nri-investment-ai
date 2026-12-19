@@ -144,12 +144,11 @@ export default function ComplianceCalendar() {
               {t('page.calendar')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              The next 12 months of Indian tax and reporting deadlines for your profile, plus
-              event-driven obligations like 15CA/15CB.
+              {t('cal.subtitle')}
             </p>
           </div>
           <Button variant="emerald" onClick={downloadIcs} disabled={!data || filtered.length === 0}>
-            <Download className="w-4 h-4 mr-1" /> Download .ics
+            <Download className="w-4 h-4 mr-1" /> {t('cal.download')}
           </Button>
         </div>
 
@@ -263,9 +262,9 @@ export default function ComplianceCalendar() {
             <div className="space-y-6">
               <Card>
                 <CardHeader className="p-5 pb-3">
-                  <CardTitle className="text-base">Event-driven obligations</CardTitle>
+                  <CardTitle className="text-base">{t('cal.eventDriven')}</CardTitle>
                   <CardDescription>
-                    No fixed date — act these when the trigger happens.
+                    {t('cal.eventDrivenDesc')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-5 pt-0 space-y-3">

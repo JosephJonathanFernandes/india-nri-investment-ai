@@ -105,22 +105,22 @@ export default function Family() {
             <Users className="w-6 h-6 text-emerald-600 dark:text-emerald-400" /> {t('page.family')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Keep a separate eligibility profile for each family member, then jump straight into a side-by-side scenario comparison.
+            {t('fam.subtitle')}
           </p>
         </div>
 
         {error && <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 dark:border-red-900/30 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-sm">{error}</div>}
 
         <Card className="mb-8">
-          <CardHeader className="p-5 pb-3"><CardTitle>Add a family member</CardTitle></CardHeader>
+          <CardHeader className="p-5 pb-3"><CardTitle>{t('fam.addTitle')}</CardTitle></CardHeader>
           <CardContent className="p-5 pt-0">
             <form onSubmit={createProfile} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Name</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('fam.name')}</label>
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Anita Sharma" required />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Relationship</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('fam.relationship')}</label>
                 <Select value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value })}>
                   {RELATIONSHIPS.map((r) => <option key={r} value={r}>{r}</option>)}
                 </Select>
@@ -138,14 +138,14 @@ export default function Family() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Date of birth (optional)</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('fam.dob')}</label>
                 <Input type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Notes (optional)</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('fam.notes')}</label>
                 <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="e.g. OCI via spouse" />
               </div>
-              <div><Button type="submit" variant="emerald" disabled={saving}><Plus className="w-4 h-4 mr-1" /> {saving ? 'Adding…' : 'Add profile'}</Button></div>
+              <div><Button type="submit" variant="emerald" disabled={saving}><Plus className="w-4 h-4 mr-1" /> {saving ? 'Adding…' : t('fam.add')}</Button></div>
             </form>
           </CardContent>
         </Card>
@@ -153,7 +153,7 @@ export default function Family() {
         {loading ? (
           <p className="text-sm text-gray-500">Loading family profiles…</p>
         ) : profiles.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">No family profiles yet.</Card>
+          <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">{t('fam.empty')}</Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {profiles.map((p) => (
@@ -171,7 +171,7 @@ export default function Family() {
                 {p.notes && <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{p.notes}</p>}
                 <div className="flex items-center justify-between mt-3">
                   <Button variant="outline" size="sm" onClick={() => simulate(p)}>
-                    <GitCompare className="w-3.5 h-3.5 mr-1" /> Compare in simulator
+                    <GitCompare className="w-3.5 h-3.5 mr-1" /> {t('fam.compare')}
                   </Button>
                   <button onClick={() => deleteProfile(p.id)} className="text-gray-400 hover:text-red-500 transition-colors" aria-label={`Delete ${p.name}`}>
                     <Trash2 className="w-4 h-4" />

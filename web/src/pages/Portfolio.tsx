@@ -219,8 +219,7 @@ export default function Portfolio() {
             {t('page.portfolio')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Import holdings from a broker CSV, track allocation across asset and account types, and
-            estimate a money-weighted return (XIRR). Prices are yours to supply.
+            {t('pf.subtitle')}
           </p>
         </div>
 
@@ -233,10 +232,10 @@ export default function Portfolio() {
         {/* Summary */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {[
-            { label: 'Portfolio value', value: formatInr(summary?.totalValue) },
-            { label: 'Invested', value: formatInr(summary?.totalInvested) },
+            { label: t('pf.value'), value: formatInr(summary?.totalValue) },
+            { label: t('pf.invested'), value: formatInr(summary?.totalInvested) },
             {
-              label: 'Unrealized gain',
+              label: t('pf.gain'),
               value: `${formatInr(summary?.unrealizedGain)}${
                 summary?.unrealizedGainPercent !== null && summary?.unrealizedGainPercent !== undefined
                   ? ` (${summary.unrealizedGainPercent}%)`
@@ -245,7 +244,7 @@ export default function Portfolio() {
               highlight: (summary?.unrealizedGain ?? 0) >= 0,
             },
             {
-              label: 'XIRR',
+              label: t('pf.xirr'),
               value:
                 summary?.xirrPercent !== null && summary?.xirrPercent !== undefined
                   ? `${summary.xirrPercent}%`
@@ -280,7 +279,7 @@ export default function Portfolio() {
             {/* Holdings */}
             <Card>
               <CardHeader className="p-5 pb-3">
-                <CardTitle>Holdings ({holdings.length})</CardTitle>
+                <CardTitle>{t('pf.holdings')} ({holdings.length})</CardTitle>
                 <CardDescription>
                   Update a market price inline and save; totals recompute automatically.
                 </CardDescription>
@@ -380,7 +379,7 @@ export default function Portfolio() {
             {/* Add holding */}
             <Card>
               <CardHeader className="p-5 pb-3">
-                <CardTitle>Add a holding</CardTitle>
+                <CardTitle>{t('pf.addHolding')}</CardTitle>
               </CardHeader>
               <CardContent className="p-5 pt-0">
                 <form onSubmit={addHolding} className="space-y-3">
@@ -495,7 +494,7 @@ export default function Portfolio() {
             {/* CSV import */}
             <Card>
               <CardHeader className="p-5 pb-3">
-                <CardTitle>Import from CSV</CardTitle>
+                <CardTitle>{t('pf.importTitle')}</CardTitle>
                 <CardDescription>
                   Columns: name, assetType, units, avgCost (optional: symbol, currentPrice,
                   accountType, purchaseDate, notes).{' '}
@@ -547,7 +546,7 @@ export default function Portfolio() {
           <div className="space-y-8">
             <Card>
               <CardHeader className="p-5 pb-3">
-                <CardTitle className="text-base">Allocation by asset type</CardTitle>
+                <CardTitle className="text-base">{t('pf.allocationAsset')}</CardTitle>
               </CardHeader>
               <CardContent className="p-5 pt-0 space-y-3">
                 {(summary?.allocationByAssetType ?? []).length === 0 && (
@@ -576,7 +575,7 @@ export default function Portfolio() {
 
             <Card>
               <CardHeader className="p-5 pb-3">
-                <CardTitle className="text-base">Allocation by account</CardTitle>
+                <CardTitle className="text-base">{t('pf.allocationAccount')}</CardTitle>
               </CardHeader>
               <CardContent className="p-5 pt-0 space-y-3">
                 {(summary?.allocationByAccount ?? []).length === 0 && (

@@ -162,13 +162,12 @@ export default function Checklist() {
               {t('page.checklist')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Conditional checklist of documents and steps for different NRI investment routes. Mark
-              items complete and save progress.
+              {t('cl.subtitle')}
             </p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" size="sm" onClick={() => setActiveId(null)}>
-              New checklist
+              {t('cl.newChecklist')}
             </Button>
           </div>
         </div>
@@ -184,7 +183,7 @@ export default function Checklist() {
           <div className="lg:col-span-1 space-y-4">
             <Card>
               <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-base">Your checklists</CardTitle>
+                <CardTitle className="text-base">{t('cl.yourChecklists')}</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0">
                 <form onSubmit={createList} className="space-y-2 mb-4">
@@ -201,13 +200,13 @@ export default function Checklist() {
                     className="w-full"
                     disabled={loading || !newTitle.trim()}
                   >
-                    {loading ? 'Creating...' : 'Create'}
+                    {loading ? t('cl.creating') : 'Create'}
                   </Button>
                 </form>
                 <div className="space-y-2">
                   {checklists.length === 0 && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                      No checklists yet.
+                      {t('cl.noChecklists')}
                     </p>
                   )}
                   {checklists.map((c) => (
@@ -250,10 +249,10 @@ export default function Checklist() {
                   <FileText className="w-6 h-6" />
                 </div>
                 <h3 className="font-semibold text-navy-900 dark:text-white mb-2">
-                  Select or create a checklist
+                  {t('cl.selectOrCreate')}
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Checklists show conditional documents based on your investment route.
+                  {t('cl.selectOrCreateSub')}
                 </p>
               </div>
             ) : (
@@ -275,7 +274,7 @@ export default function Checklist() {
                   <div className="border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden">
                     {items.length === 0 && (
                       <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                        No items yet. Add your first item below.
+                        {t('cl.noItems')}
                       </div>
                     )}
                     <div className="divide-y divide-gray-100 dark:divide-white/10">
@@ -325,7 +324,7 @@ export default function Checklist() {
                     <Input
                       value={newItem}
                       onChange={(e) => setNewItem(e.target.value)}
-                      placeholder="Add a checklist item…"
+                      placeholder={t('cl.itemPlaceholder')}
                       className="flex-1 text-sm"
                     />
                     <Button

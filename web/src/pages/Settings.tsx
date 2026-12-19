@@ -212,7 +212,7 @@ export default function Settings() {
         {editing && (
           <Card>
             <CardHeader className="p-5 pb-3">
-              <CardTitle>Edit profile</CardTitle>
+              <CardTitle>{t('set.editProfile')}</CardTitle>
               <CardDescription className="text-sm">
                 Update your residency and investment preferences.
               </CardDescription>
@@ -362,10 +362,10 @@ export default function Settings() {
                 </div>
                 <CardFooter className="p-4 border-t border-gray-200 dark:border-white/10 flex gap-3">
                   <Button variant="outline" onClick={() => setEditing(false)} disabled={saving}>
-                    Cancel
+                    {t('set.cancel')}
                   </Button>
                   <Button variant="emerald" type="submit" disabled={saving}>
-                    {saving ? 'Saving…' : 'Save changes'}
+                    {saving ? t('set.saving') : t('set.saveChanges')}
                   </Button>
                 </CardFooter>
               </form>

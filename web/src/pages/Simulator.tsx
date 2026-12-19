@@ -126,8 +126,7 @@ export default function Simulator() {
               {t('page.simulator')}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              Compare eligibility side by side across countries, residency statuses, and
-              repatriation preferences. Nothing is saved.
+              {t('sim.subtitle')}
             </p>
           </div>
         </div>
@@ -153,7 +152,7 @@ export default function Simulator() {
 
         <Card className="mb-8">
           <CardHeader className="p-5 pb-3">
-            <CardTitle>Configure scenarios</CardTitle>
+            <CardTitle>{t('sim.configure')}</CardTitle>
             <CardDescription>
               Pick one investment category and up to four profiles to compare.
             </CardDescription>
@@ -200,7 +199,7 @@ export default function Simulator() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Country of residence
+                      {t('sim.countryLabel')}
                     </label>
                     <Select
                       value={s.country}
@@ -215,7 +214,7 @@ export default function Simulator() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Residency status
+                      {t('sim.residencyLabel')}
                     </label>
                     <Select
                       value={s.residency}
@@ -230,7 +229,7 @@ export default function Simulator() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Repatriation preference
+                      {t('sim.repatriationLabel')}
                     </label>
                     <Select
                       value={s.repatriation}
@@ -255,10 +254,10 @@ export default function Simulator() {
                 disabled={scenarios.length >= 4}
                 type="button"
               >
-                <Plus className="w-4 h-4 mr-1" /> Add scenario
+                <Plus className="w-4 h-4 mr-1" /> {t('sim.addScenario')}
               </Button>
               <Button variant="emerald" onClick={run} disabled={loading}>
-                <Play className="w-4 h-4 mr-1" /> {loading ? 'Evaluating...' : 'Run comparison'}
+                <Play className="w-4 h-4 mr-1" /> {loading ? t('sim.running') : t('sim.run')}
               </Button>
             </div>
 
@@ -276,14 +275,14 @@ export default function Simulator() {
               <div className="p-4 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900/30 dark:bg-amber-900/10 text-amber-800 dark:text-amber-200 text-sm flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span>
-                  <strong>Profiles diverge:</strong> these scenarios produce different overall
+                  <strong>{t('sim.diverge')}</strong> these scenarios produce different overall
                   outcomes ({distinctOutcomes.map((o) => OUTCOME_LABEL[o] ?? o).join(' vs ')}).
                   Review each column before deciding.
                 </span>
               </div>
             ) : (
               <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-900/30 dark:bg-emerald-900/10 text-emerald-800 dark:text-emerald-200 text-sm">
-                All scenarios produce the same overall outcome:{' '}
+                {t('sim.sameOutcome')}{' '}
                 <strong>{OUTCOME_LABEL[distinctOutcomes[0]] ?? distinctOutcomes[0]}</strong>.
               </div>
             )}

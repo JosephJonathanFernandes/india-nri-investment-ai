@@ -167,8 +167,8 @@ export default function AdvisorWorkspace() {
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             {isAdvisor
-              ? 'Invite clients by email, then review their goals, holdings, documents and deadlines in one place.'
-              : 'Accept an invite from your CA/advisor to share a read-only summary of your goals, holdings and documents.'}
+              ? t('adv.subtitleAdvisor')
+              : t('adv.subtitleClient')}
           </p>
           {role && <p className="mt-2"><Badge variant="outline">Your role: {role}</Badge></p>}
         </div>
@@ -178,10 +178,10 @@ export default function AdvisorWorkspace() {
 
         {/* Client-side invites */}
         <Card className="mb-8">
-          <CardHeader className="p-5 pb-3"><CardTitle className="text-base">Advisor links on my account</CardTitle></CardHeader>
+          <CardHeader className="p-5 pb-3"><CardTitle className="text-base">{t('adv.linksTitle')}</CardTitle></CardHeader>
           <CardContent className="p-5 pt-0 space-y-2">
             {loading ? <p className="text-sm text-gray-500">Loading…</p> : invites.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">No advisor has invited you yet.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('adv.noInvites')}</p>
             ) : invites.map((link) => (
               <div key={link.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-gray-100 dark:border-white/10">
                 <div>
@@ -219,21 +219,21 @@ export default function AdvisorWorkspace() {
         {isAdvisor && (
           <>
             <Card className="mb-8">
-              <CardHeader className="p-5 pb-3"><CardTitle className="text-base">Invite a client</CardTitle></CardHeader>
+              <CardHeader className="p-5 pb-3"><CardTitle className="text-base">{t('adv.inviteTitle')}</CardTitle></CardHeader>
               <CardContent className="p-5 pt-0">
                 <form onSubmit={invite} className="flex flex-col sm:flex-row gap-2">
                   <Input type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="client@example.com" required className="sm:max-w-xs" />
                   <Input value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} placeholder="Note (optional)" className="sm:max-w-xs" />
-                  <Button type="submit" variant="emerald" disabled={inviting}><UserPlus className="w-4 h-4 mr-1" /> {inviting ? 'Sending…' : 'Send invite'}</Button>
+                  <Button type="submit" variant="emerald" disabled={inviting}><UserPlus className="w-4 h-4 mr-1" /> {inviting ? 'Sending…' : t('adv.sendInvite')}</Button>
                 </form>
               </CardContent>
             </Card>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <Card>
-                <CardHeader className="p-5 pb-3"><CardTitle className="text-base">My clients ({clients.length})</CardTitle></CardHeader>
+                <CardHeader className="p-5 pb-3"><CardTitle className="text-base">{t('adv.myClients')} ({clients.length})</CardTitle></CardHeader>
                 <CardContent className="p-5 pt-0 space-y-2">
-                  {clients.length === 0 && <p className="text-sm text-gray-500">No clients yet.</p>}
+                  {clients.length === 0 && <p className="text-sm text-gray-500">{t('adv.noClients')}</p>}
                   {clients.map((link) => (
                     <div key={link.id} className={`p-3 rounded-xl border ${selected?.id === link.id ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-900/10' : 'border-gray-100 dark:border-white/10'}`}>
                       <div className="flex items-center justify-between gap-2">
@@ -245,7 +245,7 @@ export default function AdvisorWorkspace() {
                       </div>
                       <div className="flex gap-2 mt-2">
                         <Button variant="outline" size="sm" onClick={() => openWorkspace(link)} disabled={link.status !== 'ACTIVE'}>
-                          <Eye className="w-3.5 h-3.5 mr-1" /> Workspace
+                          <Eye className="w-3.5 h-3.5 mr-1" /> {t('adv.workspaceBtn')}
                         </Button>
                         {link.status !== 'REVOKED' && (
                           <Button variant="outline" size="sm" onClick={() => revoke(link.id)}>Revoke</Button>
@@ -258,7 +258,7 @@ export default function AdvisorWorkspace() {
 
               <div className="lg:col-span-2 space-y-6">
                 {!selected ? (
-                  <Card className="p-8 text-center text-sm text-gray-500">Select a client to open their workspace.</Card>
+                  <Card className="p-8 text-center text-sm text-gray-500">{t('adv.selectClient')}</Card>
                 ) : !workspace ? (
                   <Card className="p-8 text-sm text-gray-500">Loading workspace…</Card>
                 ) : (
@@ -271,7 +271,7 @@ export default function AdvisorWorkspace() {
                             {workspace.client?.email} · {workspace.profile?.countryOfResidence || '—'} · {workspace.profile?.residencyStatus || '—'}
                           </CardDescription>
                         </div>
-                        <Button variant="emerald" size="sm" onClick={downloadReport}><Download className="w-3.5 h-3.5 mr-1" /> Report (JSON)</Button>
+                        <Button variant="emerald" size="sm" onClick={downloadReport}><Download className="w-3.5 h-3.5 mr-1" /> {t('adv.report')}</Button>
                       </CardHeader>
                       <CardContent className="p-5 pt-0 space-y-4">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
@@ -291,7 +291,7 @@ export default function AdvisorWorkspace() {
                         <Separator />
 
                         <div>
-                          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Upcoming deadlines</p>
+                          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">{t('adv.upcoming')}</p>
                           {(workspace.upcomingDeadlines ?? []).slice(0, 4).map((e: any) => (
                             <p key={e.id} className="text-xs text-gray-600 dark:text-gray-300">{e.dueDate} · {e.title}</p>
                           ))}
@@ -299,7 +299,7 @@ export default function AdvisorWorkspace() {
                         </div>
 
                         <div>
-                          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Recent eligibility checks</p>
+                          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">{t('adv.recentChecks')}</p>
                           {(workspace.recentChecks ?? []).slice(0, 4).map((c: any) => (
                             <p key={c.id} className="text-xs text-gray-600 dark:text-gray-300">{new Date(c.createdAt).toLocaleDateString()} · {c.overallOutcome}</p>
                           ))}
@@ -309,11 +309,11 @@ export default function AdvisorWorkspace() {
                     </Card>
 
                     <Card>
-                      <CardHeader className="p-5 pb-3"><CardTitle className="text-base">Notes</CardTitle></CardHeader>
+                      <CardHeader className="p-5 pb-3"><CardTitle className="text-base">{t('adv.notes')}</CardTitle></CardHeader>
                       <CardContent className="p-5 pt-0 space-y-3">
                         <div className="flex gap-2">
                           <Input value={noteBody} onChange={(e) => setNoteBody(e.target.value)} placeholder="Add a note for this client…" />
-                          <Button variant="emerald" onClick={addNote} disabled={!noteBody.trim()}><MessageSquarePlus className="w-4 h-4 mr-1" /> Add note</Button>
+                          <Button variant="emerald" onClick={addNote} disabled={!noteBody.trim()}><MessageSquarePlus className="w-4 h-4 mr-1" /> {t('adv.addNote')}</Button>
                         </div>
                         {notes.length === 0 && <p className="text-sm text-gray-400">No notes yet.</p>}
                         {notes.map((n) => (

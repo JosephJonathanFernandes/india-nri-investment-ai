@@ -145,8 +145,7 @@ export default function Alerts() {
             {t('page.alerts')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Follow rule changes for your country and residency status. When a rule you follow is
-            updated, you get an in-app notification and an optional email alert.
+            {t('al.subtitle')}
           </p>
         </div>
 
@@ -161,7 +160,7 @@ export default function Alerts() {
           <Card>
             <CardHeader className="p-5 pb-3">
               <CardTitle className="flex items-center gap-2">
-                <MapPin className="w-4 h-4" /> Watchlist ({subscriptions.length})
+                <MapPin className="w-4 h-4" /> {t('al.watchlist')} ({subscriptions.length})
               </CardTitle>
               <CardDescription>
                 Subscribe to the jurisdictions you care about. Matching is case-insensitive and
@@ -173,7 +172,7 @@ export default function Alerts() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Country of residence
+                      {t('sim.countryLabel')}
                     </label>
                     <Select value={country} onChange={(e) => setCountry(e.target.value)}>
                       {COUNTRIES.map((c) => (
@@ -185,7 +184,7 @@ export default function Alerts() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Residency status
+                      {t('sim.residencyLabel')}
                     </label>
                     <Select value={residency} onChange={(e) => setResidency(e.target.value)}>
                       {RESIDENCY_STATUSES.map((r) => (
@@ -203,17 +202,17 @@ export default function Alerts() {
                     onChange={(e) => setEmailAlerts(e.target.checked)}
                     className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
                   />
-                  <Mail className="w-4 h-4 text-gray-400" /> Also send email alerts
+                  <Mail className="w-4 h-4 text-gray-400" /> {t('al.emailAlerts')}
                 </label>
                 <Button type="submit" variant="emerald" disabled={saving}>
-                  <Plus className="w-4 h-4 mr-1" /> {saving ? 'Adding...' : 'Follow this profile'}
+                  <Plus className="w-4 h-4 mr-1" /> {saving ? 'Adding...' : t('al.follow')}
                 </Button>
               </form>
 
               <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-white/10">
                 {subscriptions.length === 0 ? (
                   <p className="text-sm text-gray-500 dark:text-gray-400 py-2">
-                    No subscriptions yet.
+                    {t('al.noSubs')}
                   </p>
                 ) : (
                   subscriptions.map((s) => (
@@ -252,7 +251,7 @@ export default function Alerts() {
             <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <Bell className="w-4 h-4" /> Notifications
+                  <Bell className="w-4 h-4" /> {t('al.notifications')}
                   {unreadCount > 0 && (
                     <span className="text-xs font-bold text-white bg-emerald-600 rounded-full px-2 py-0.5">
                       {unreadCount} new
@@ -263,7 +262,7 @@ export default function Alerts() {
               </div>
               {unreadCount > 0 && (
                 <Button variant="outline" size="sm" onClick={markAllRead}>
-                  <CheckCheck className="w-3.5 h-3.5 mr-1" /> Mark all read
+                  <CheckCheck className="w-3.5 h-3.5 mr-1" /> {t('al.markAll')}
                 </Button>
               )}
             </CardHeader>
@@ -273,7 +272,7 @@ export default function Alerts() {
               ) : notifications.length === 0 ? (
                 <div className="text-center py-8">
                   <Bell className="w-8 h-8 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
-                  <p className="text-sm text-gray-500 dark:text-gray-400">No notifications yet.</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('al.noNotif')}</p>
                   <p className="text-xs text-gray-400 mt-1">
                     Follow a profile and you will be alerted when its rules change.
                   </p>

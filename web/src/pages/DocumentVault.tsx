@@ -202,7 +202,7 @@ export default function DocumentVault() {
             <FolderLock className="w-6 h-6 text-emerald-600 dark:text-emerald-400" /> {t('page.vault')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Upload PAN, passport, visa and bank documents. OCR runs in your browser and the extractor suggests key fields for you to confirm.
+            {t('vault.subtitle')}
           </p>
         </div>
 
@@ -211,24 +211,24 @@ export default function DocumentVault() {
         {expiringCount > 0 && (
           <div className="mb-6 p-4 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900/30 dark:bg-amber-900/10 text-amber-800 dark:text-amber-200 text-sm flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span>{expiringCount} document(s) expired or expiring within 90 days. Renew them before brokers/banks flag KYC expiry.</span>
+            <span>{t('vault.expiredBanner').replace('{count}', String(expiringCount))}</span>
           </div>
         )}
 
         <Card className="mb-8">
           <CardHeader className="p-5 pb-3">
-            <CardTitle>Add a document</CardTitle>
+            <CardTitle>{t('vault.addTitle')}</CardTitle>
             <CardDescription>Images run through in-browser OCR; PDFs and text files can use their text layer or pasted OCR text.</CardDescription>
           </CardHeader>
           <CardContent className="p-5 pt-0">
             <form onSubmit={upload} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Document name</label>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('vault.nameLabel')}</label>
                   <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. PAN card" required />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Document type</label>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('vault.typeLabel')}</label>
                   <Select value={form.documentType} onChange={(e) => setForm({ ...form, documentType: e.target.value })}>
                     {DOCUMENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                   </Select>
@@ -236,7 +236,7 @@ export default function DocumentVault() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">File (image, PDF or text)</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('vault.fileLabel')}</label>
                 <Input type="file" accept="image/*,.pdf,.txt" onChange={(e) => onFile(e.target.files?.[0] ?? null)} aria-label="Document file" />
                 {file && (
                   <p className="text-xs text-gray-500">{file.name} · {(file.size / 1024).toFixed(1)} KB</p>
@@ -246,7 +246,7 @@ export default function DocumentVault() {
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="button" variant="outline" onClick={runOcr} disabled={!file || ocrRunning || !file.type.startsWith('image/')}>
                   <ScanText className="w-4 h-4 mr-1" />
-                  {ocrRunning ? `Scanning… ${ocrProgress ?? 0}%` : 'Run OCR on image'}
+                  {ocrRunning ? `${t('vault.scanning')} ${ocrProgress ?? 0}%` : t('vault.runOcr')}
                 </Button>
                 {file && !file.type.startsWith('image/') && (
                   <span className="text-xs text-gray-400">PDFs: paste OCR text below, or upload a photo/scan for OCR.</span>
@@ -254,7 +254,7 @@ export default function DocumentVault() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">OCR / extracted text</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('vault.ocrLabel')}</label>
                 <textarea
                   value={ocrText}
                   onChange={(e) => setOcrText(e.target.value)}
@@ -265,7 +265,7 @@ export default function DocumentVault() {
               </div>
 
               <Button type="submit" variant="emerald" disabled={saving}>
-                <Upload className="w-4 h-4 mr-1" /> {saving ? 'Saving…' : 'Upload & extract fields'}
+                <Upload className="w-4 h-4 mr-1" /> {saving ? 'Saving…' : t('vault.upload')}
               </Button>
             </form>
           </CardContent>
@@ -274,7 +274,7 @@ export default function DocumentVault() {
         {loading ? (
           <p className="text-sm text-gray-500">Loading documents…</p>
         ) : documents.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">No documents yet.</Card>
+          <Card className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">{t('vault.empty')}</Card>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {documents.map((doc) => {
@@ -301,7 +301,7 @@ export default function DocumentVault() {
 
                   <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 mb-3">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    Counts toward checklist: {TYPE_CHECKLIST[doc.documentType] ?? 'Supporting document'}
+                    {t('vault.countsToward')} {TYPE_CHECKLIST[doc.documentType] ?? 'Supporting document'}
                     {fields.confidence && typeof fields.confidence === 'string' && (
                       <span className="text-gray-400">· OCR confidence {fields.confidence}</span>
                     )}
@@ -324,7 +324,7 @@ export default function DocumentVault() {
                     <div className="flex gap-2">
                       {doc.hasContent && (
                         <Button variant="outline" size="sm" onClick={() => download(doc)}>
-                          <Download className="w-3.5 h-3.5 mr-1" /> Download
+                          <Download className="w-3.5 h-3.5 mr-1" /> {t('vault.download')}
                         </Button>
                       )}
                       <Button variant="outline" size="sm" onClick={() => navigate('/checklist')}>
