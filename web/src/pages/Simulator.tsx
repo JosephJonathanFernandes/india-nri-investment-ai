@@ -36,6 +36,7 @@ export default function Simulator() {
   const hasPrefill = !!(prefill.country || prefill.residency);
   const [categories, setCategories] = useState<string[]>([]);
   const [category, setCategory] = useState(searchParams.get('category') || 'Indian Mutual Funds');
+  const [asOf, setAsOf] = useState('');
   const [scenarios, setScenarios] = useState<Scenario[]>([
     {
       id: 1,
@@ -97,6 +98,7 @@ export default function Simulator() {
         {
           category,
           lang: language,
+          asOf: asOf || undefined,
           scenarios: scenarios.map((s) => ({
             label: s.label,
             countryOfResidence: s.country,
@@ -161,7 +163,7 @@ export default function Simulator() {
           <CardContent className="p-5 pt-0 space-y-5">
             <div className="max-w-md space-y-2">
               <label className="text-sm font-medium text-navy-900 dark:text-white">
-                Investment category
+                {t('eligibility.category')}
               </label>
               <Select value={category} onChange={(e) => setCategory(e.target.value)}>
                 {(categories.length > 0
@@ -173,6 +175,12 @@ export default function Simulator() {
                   </option>
                 ))}
               </Select>
+            </div>
+            <div className="max-w-md space-y-2">
+              <label className="text-sm font-medium text-navy-900 dark:text-white">
+                {t('tm.evaluateAsOf')}
+              </label>
+              <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} aria-label={t('tm.evaluateAsOf')} />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -307,9 +315,17 @@ export default function Simulator() {
                         {r.input.repatriationPreference ? ' · repatriation stated' : ''}
                       </p>
                     </div>
-                    <Badge variant={OUTCOME_VARIANT[r.overallOutcome] ?? 'insufficient'}>
-                      {OUTCOME_LABEL[r.overallOutcome] ?? r.overallOutcome}
-                    </Badge>
+                    <div className="flex flex-col items-end gap-1">
+                      <Badge variant={OUTCOME_VARIANT[r.overallOutcome] ?? 'insufficient'}>
+                        {r.overallLabel ?? OUTCOME_LABEL[r.overallOutcome] ?? r.overallOutcome}
+                      </Badge>
+                      {r.mode && r.mode !== 'current' && (
+                        <Badge variant="illustrative" className="text-[10px]">
+                          {r.mode === 'historical' ? t('tm.historical') : t('tm.projected')}
+                          {r.asOf ? ` · ${new Date(r.asOf).toLocaleDateString()}` : ''}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
 
                   <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">{r.summary}</p>

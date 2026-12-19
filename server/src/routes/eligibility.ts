@@ -12,16 +12,23 @@ import {
   type EligibilityInput,
 } from '../services/eligibilityEngine';
 import { parseLang } from '../services/serverI18n';
+import { generatePassportToken, verifyPassportToken } from '../auth';
 import { validate, apiError } from '../middleware/validation';
 import { requireAuth, optionalAuth, AuthRequest } from '../middleware/auth';
 
 const router = Router();
+
+const asOfSchema = z
+  .string()
+  .refine((v) => !isNaN(new Date(v).getTime()), 'Enter a valid date')
+  .transform((v) => new Date(v));
 
 const checkSchema = z.object({
   category: z.string().min(1, 'Investment category is required'),
   investmentAmount: z.string().optional(),
   repatriationPreference: z.string().optional(),
   lang: z.enum(['en', 'hi']).optional(),
+  asOf: asOfSchema.optional(),
 });
 
 const simulateScenarioSchema = z.object({
@@ -37,6 +44,7 @@ const simulateScenarioSchema = z.object({
 const simulateSchema = z.object({
   category: z.string().min(1).optional(),
   lang: z.enum(['en', 'hi']).optional(),
+  asOf: asOfSchema.optional(),
   scenarios: z.array(simulateScenarioSchema).min(1).max(5),
 });
 
@@ -69,11 +77,13 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
 
   const lang = parseLang(req.body.lang, req.headers['accept-language'] as string | undefined);
   const labels = outcomeLabels(lang);
-  const result = await evaluateEligibility(input, lang);
+  const asOf: Date | null = req.body.asOf ?? null;
+  const result = await evaluateEligibility(input, lang, asOf);
 
-  // Persist check + results (for authenticated users only).
+  // Persist check + results (for authenticated users only; time-machine
+  // evaluations are hypothetical and are not written to history).
   let checkId: string | null = null;
-  if (req.user) {
+  if (req.user && !asOf) {
     const categories = await db.listInvestmentCategories(true);
     const category = categories.find(
       (c: StoreInvestmentCategory) =>
@@ -127,6 +137,8 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
     conflicts: result.conflicts,
     missingInputs: result.missingInputs,
     rulesConsidered: result.rulesConsidered,
+    asOf: result.asOf,
+    mode: result.mode,
     results: result.rules.map((r) => ({
       ruleId: r.ruleId,
       category: r.category,
@@ -160,7 +172,7 @@ router.post('/check', optionalAuth, validate(checkSchema), async (req: AuthReque
  * Nothing is persisted: this is a comparison sandbox.
  */
 router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res) => {
-  const { category, scenarios, lang: bodyLang } = req.body as z.infer<typeof simulateSchema>;
+  const { category, scenarios, lang: bodyLang, asOf } = req.body as z.infer<typeof simulateSchema>;
   const lang = parseLang(bodyLang, req.headers['accept-language'] as string | undefined);
   const labels = outcomeLabels(lang);
 
@@ -186,7 +198,7 @@ router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res
       existingBanking: scenario.existingBanking ?? [],
     };
 
-    const result = await evaluateEligibility(input, lang);
+    const result = await evaluateEligibility(input, lang, asOf ?? null);
     evaluated.push({
       label: scenario.label ?? `${scenario.countryOfResidence} · ${scenario.residencyStatus}`,
       input: {
@@ -204,6 +216,8 @@ router.post('/simulate', optionalAuth, validate(simulateSchema), async (req, res
       conflicts: result.conflicts,
       missingInputs: result.missingInputs,
       rulesConsidered: result.rulesConsidered,
+      asOf: result.asOf,
+      mode: result.mode,
       results: result.rules.map((r) => ({
         ruleId: r.ruleId,
         category: r.category,
@@ -267,6 +281,76 @@ router.get('/history', requireAuth, async (req: AuthRequest, res) => {
   );
 
   res.json({ checks: enriched });
+});
+
+const passportSchema = z.object({
+  checkId: z.string().min(1, 'checkId is required'),
+});
+
+/**
+ * POST /api/eligibility/passport
+ * Mint a signed, shareable snapshot of one of the caller's checks.
+ * The snapshot is self-contained (rule ids/versions/outcomes) and verifiable
+ * publicly for 30 days without an account.
+ */
+router.post(
+  '/passport',
+  requireAuth,
+  validate(passportSchema),
+  async (req: AuthRequest, res) => {
+    const { checkId } = req.body as z.infer<typeof passportSchema>;
+    const check = await db.findEligibilityCheckById(checkId);
+    if (!check || (req.user!.role !== 'ADMIN' && check.userId !== req.user!.userId)) {
+      apiError(res, 404, 'not_found', 'Eligibility check not found.');
+      return;
+    }
+    const results = await db.listEligibilityResultsByCheck(check.id);
+    const categories = await db.listInvestmentCategories(true);
+    const category = check.categoryId
+      ? categories.find((c: StoreInvestmentCategory) => c.id === check.categoryId)
+      : undefined;
+
+    const token = generatePassportToken({
+      checkId: check.id,
+      userId: check.userId,
+      outcome: check.overallOutcome,
+      summary: check.summary ?? '',
+      countryOfResidence: check.countryOfResidence,
+      residencyStatus: check.residencyStatus,
+      category: category?.name ?? results[0]?.category ?? null,
+      rules: results.map((r: StoreEligibilityResult) => ({
+        ruleId: r.ruleId ?? null,
+        outcome: r.outcome,
+        version: r.version,
+        sourceName: r.sourceName ?? null,
+        lastVerified: r.lastVerified ? new Date(r.lastVerified).toISOString() : null,
+      })),
+    });
+
+    res.status(201).json({ token, path: `/passport/${token}` });
+  }
+);
+
+/** GET /api/eligibility/passport/:token - public verification of a passport */
+router.get('/passport/:token', async (req, res) => {
+  const payload = verifyPassportToken(req.params.token);
+  if (!payload) {
+    apiError(res, 401, 'invalid_passport', 'This passport link is invalid or expired.');
+    return;
+  }
+  const labels = outcomeLabels(parseLang((req.query as any)?.lang, req.headers['accept-language'] as string | undefined));
+  res.json({
+    verified: true,
+    checkId: payload.checkId,
+    outcome: payload.outcome,
+    outcomeLabel: labels[payload.outcome as keyof typeof labels] ?? payload.outcome,
+    summary: payload.summary,
+    countryOfResidence: payload.countryOfResidence,
+    residencyStatus: payload.residencyStatus,
+    category: payload.category,
+    rules: payload.rules,
+    issuedAt: payload.issuedAt,
+  });
 });
 
 export default router;

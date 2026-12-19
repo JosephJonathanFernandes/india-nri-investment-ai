@@ -72,6 +72,52 @@ export function generateMfaToken(userId: string): string {
   return jwt.sign({ userId, purpose: 'mfa' } as MfaTokenPayload, config.jwtAccessSecret, options);
 }
 
+export interface PassportPayload {
+  purpose: 'passport';
+  checkId: string;
+  userId: string;
+  outcome: string;
+  summary: string;
+  countryOfResidence: string;
+  residencyStatus: string;
+  category: string | null;
+  rules: Array<{
+    ruleId: string | null;
+    outcome: string;
+    version: number;
+    sourceName: string | null;
+    lastVerified: string | null;
+  }>;
+  issuedAt: string;
+}
+
+/** Signed, self-contained eligibility snapshot for public verification links (30 days). */
+export function generatePassportToken(payload: Omit<PassportPayload, 'purpose' | 'issuedAt'>): string {
+  const options: SignOptions = {
+    expiresIn: '30d',
+    issuer: 'nri-investment-simplifier',
+    audience: 'nri-investment-simplifier',
+  };
+  return jwt.sign(
+    { ...payload, purpose: 'passport', issuedAt: new Date().toISOString() } as PassportPayload,
+    config.jwtAccessSecret,
+    options
+  );
+}
+
+export function verifyPassportToken(token: string): PassportPayload | null {
+  try {
+    const options: VerifyOptions = {
+      issuer: 'nri-investment-simplifier',
+      audience: 'nri-investment-simplifier',
+    };
+    const payload = jwt.verify(token, config.jwtAccessSecret, options) as PassportPayload;
+    return payload.purpose === 'passport' ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 export function verifyMfaToken(token: string): MfaTokenPayload | null {
   try {
     const options: VerifyOptions = {

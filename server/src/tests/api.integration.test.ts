@@ -180,6 +180,77 @@ describe('API Integration', () => {
       expect(data.results[0].label).toBe('संभावित रूप से पात्र');
     });
 
+    it('time machine: future as-of includes the draft agricultural-land rule', async () => {
+      const current = await request(
+        'POST',
+        '/api/eligibility/check',
+        { category: 'Real Estate' },
+        authToken
+      );
+      expect(current.data.results.some((r: any) => r.ruleId === 'RE-AG-001')).toBe(false);
+      expect(current.data.mode).toBe('current');
+
+      const future = await request(
+        'POST',
+        '/api/eligibility/check',
+        { category: 'Real Estate', asOf: '2028-01-01' },
+        authToken
+      );
+      expect(future.status).toBe(200);
+      expect(future.data.mode).toBe('projected');
+      expect(future.data.asOf).toContain('2028');
+      expect(future.data.checkId).toBeNull(); // hypothetical checks are not persisted
+      const draft = future.data.results.find((r: any) => r.ruleId === 'RE-AG-001');
+      expect(draft).toBeDefined();
+      expect(draft.isIllustrative).toBe(true);
+      // Draft restriction + verification rule conflict -> unresolved
+      expect(future.data.unresolved).toBe(true);
+    });
+
+    it('passport: mint, publicly verify, and reject tampered tokens', async () => {
+      const check = await request(
+        'POST',
+        '/api/eligibility/check',
+        { category: 'Indian Mutual Funds' },
+        authToken
+      );
+      const minted = await request(
+        'POST',
+        '/api/eligibility/passport',
+        { checkId: check.data.checkId },
+        authToken
+      );
+      expect(minted.status).toBe(201);
+      expect(minted.data.token).toBeDefined();
+
+      const verified = await request('GET', `/api/eligibility/passport/${minted.data.token}`);
+      expect(verified.status).toBe(200);
+      expect(verified.data.verified).toBe(true);
+      expect(verified.data.checkId).toBe(check.data.checkId);
+      expect(verified.data.rules.length).toBeGreaterThan(0);
+
+      const tampered = await request(
+        'GET',
+        `/api/eligibility/passport/${minted.data.token}tampered`
+      );
+      expect(tampered.status).toBe(401);
+
+      // Another user cannot mint a passport for someone else's check
+      const other = await request('POST', '/api/auth/register', {
+        name: 'Passport Other',
+        email: 'passport-other@example.com',
+        password: 'PassportP@ssw0rd!',
+      });
+      expect(other.data.accessToken).toBeDefined();
+      const forbidden = await request(
+        'POST',
+        '/api/eligibility/passport',
+        { checkId: check.data.checkId },
+        other.data.accessToken
+      );
+      expect(forbidden.status).toBe(404);
+    });
+
     it('should return insufficient info without profile', async () => {
       // Create a separate user without profile
       const { status, data } = await request('POST', '/api/auth/register', {

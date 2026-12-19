@@ -29,6 +29,7 @@ import Goals from '@/pages/Goals';
 import Family from '@/pages/Family';
 import DocumentVault from '@/pages/DocumentVault';
 import AdvisorWorkspace from '@/pages/AdvisorWorkspace';
+import Passport from '@/pages/Passport';
 import { Navbar } from '@/components/layout/Navbar';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import { LanguageProvider } from '@/context/LanguageContext';
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/family" element={<Family />} />
             <Route path="/vault" element={<DocumentVault />} />
             <Route path="/advisor" element={<AdvisorWorkspace />} />
+            <Route path="/passport/:token" element={<Passport />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/checklist" element={<Checklist />} />
             <Route path="/comparison" element={<Comparison />} />

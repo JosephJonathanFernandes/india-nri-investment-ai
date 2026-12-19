@@ -369,6 +369,17 @@ const en = {
   'ob.back': 'Back',
   'ob.continue': 'Continue',
   'ob.finish': 'Finish & Continue',
+  'tm.evaluateAsOf': 'Evaluate as of (time machine, optional)',
+  'tm.current': 'Current rules',
+  'tm.historical': 'Historical (as-of)',
+  'tm.projected': 'Projected (as-of)',
+  'pp.create': 'Create shareable passport',
+  'pp.title': 'Eligibility Passport',
+  'pp.verified': 'Signature verified',
+  'pp.invalid': 'This passport link is invalid or expired.',
+  'pp.issued': 'Issued',
+  'pp.rules': 'Rules behind this check',
+  'pp.note': 'This signed snapshot was issued by NRI Investment Simplifier. It records an illustrative eligibility assessment, not a regulatory determination.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -731,6 +742,17 @@ const hi: Record<TranslationKey, string> = {
   'ob.back': 'वापस',
   'ob.continue': 'जारी रखें',
   'ob.finish': 'समाप्त करें और जारी रखें',
+  'tm.evaluateAsOf': 'इस तिथि के अनुसार मूल्यांकन करें (टाइम मशीन, वैकल्पिक)',
+  'tm.current': 'वर्तमान नियम',
+  'tm.historical': 'ऐतिहासिक (उस तिथि तक)',
+  'tm.projected': 'प्रक्षेपित (उस तिथि तक)',
+  'pp.create': 'साझा करने योग्य पासपोर्ट बनाएं',
+  'pp.title': 'पात्रता पासपोर्ट',
+  'pp.verified': 'हस्ताक्षर सत्यापित',
+  'pp.invalid': 'यह पासपोर्ट लिंक अमान्य या समाप्त हो गया है।',
+  'pp.issued': 'जारी किया गया',
+  'pp.rules': 'इस जांच के पीछे के नियम',
+  'pp.note': 'यह हस्ताक्षरित स्नैपशॉट NRI Investment Simplifier द्वारा जारी किया गया था। यह दर्शनीय पात्रता आकलन दर्ज करता है, नियामक निर्धारण नहीं।',
 };
 
 export const TRANSLATIONS: Record<Language, Record<TranslationKey, string>> = { en, hi };

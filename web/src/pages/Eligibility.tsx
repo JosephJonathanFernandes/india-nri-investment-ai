@@ -16,7 +16,7 @@ import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Shield, ShieldAlert, Clock, Info, AlertTriangle, Download } from 'lucide-react';
+import { Shield, ShieldAlert, Clock, Info, AlertTriangle, Download, CreditCard } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { VerdictExplainer } from '@/components/eligibility/VerdictExplainer';
 import { type EligibilityOutcome } from '@/types';
@@ -72,6 +72,19 @@ export default function Eligibility() {
     profile?.repatriationPreference || ''
   );
   const [result, setResult] = useState<any>(null);
+  const [passportPath, setPassportPath] = useState<string | null>(null);
+
+  const createPassport = async () => {
+    if (!result?.checkId) return;
+    try {
+      const res = await api.post<{ path: string }>('/eligibility/passport', {
+        checkId: result.checkId,
+      });
+      setPassportPath(res.path);
+    } catch (err: any) {
+      setError(err.message || 'Could not create passport.');
+    }
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -149,6 +162,7 @@ export default function Eligibility() {
         repatriationPreference: repatriationPreference || undefined,
         lang: language,
       });
+      setPassportPath(null);
       setResult(res);
     } catch (err: any) {
       setError(err.message || 'Eligibility check failed.');
@@ -396,6 +410,17 @@ export default function Eligibility() {
                   <Button variant="outline" size="sm" onClick={exportPDF}>
                     <Download className="w-4 h-4 mr-1" /> {t('eligibility.exportPdf')}
                   </Button>
+                  <Button variant="emerald" size="sm" onClick={createPassport}>
+                    <CreditCard className="w-4 h-4 mr-1" /> {t('pp.create')}
+                  </Button>
+                  {passportPath && (
+                    <a
+                      href={passportPath}
+                      className="text-sm text-emerald-600 dark:text-emerald-400 hover:underline self-center break-all"
+                    >
+                      {window.location.origin + passportPath}
+                    </a>
+                  )}
                 </CardFooter>
               )}
             </Card>

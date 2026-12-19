@@ -58,6 +58,8 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Multi-step Onboarding** | Country of residence, residency status (NRI/OCI), objectives, risk preference, amount range, repatriation preference, existing banking |
 | **Personalized Dashboard** | Welcome message, profile summary, eligibility overview with Recharts donut & risk/liquidity charts, recent checks, saved investments, regulatory updates, quick actions |
 | **Eligibility Checker** | Deterministic rules engine across 9 investment categories × 7 countries × NRI/OCI/Other statuses (57 versioned rules) |
+| **Regulatory Time Machine** | Re-run any check/simulator scenario as of a past or future date: rule effective windows and drafts that take effect by then join the verdict (marked illustrative), with historical/projected mode badges |
+| **Eligibility Passport** | Mint a signed, shareable verdict link (30-day JWT snapshot of outcome + rule versions) that anyone can verify publicly at `/passport/:token` — no account needed |
 | **AI Regulatory Assistant** | RAG-enabled chat (OpenAI GPT-4o-mini with mock fallback), cites RBI/SEBI/Income Tax sources, separates eligibility from tax advice |
 | **Document Checklist** | Conditional checklist generator (PAN, KYC, NRE/NRO, FATCA/CRS, etc.) with save progress |
 | **Investment Comparison** | Side-by-side comparison table + Recharts risk & liquidity bar chart |
@@ -311,7 +313,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (172 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (174 tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -346,6 +348,9 @@ Tests cover:
 | `/api/profile` | GET/PUT | User profile | Required (owner) |
 | `/api/eligibility/check` | POST | Run eligibility check | Optional |
 | `/api/eligibility/simulate` | POST | Compare up to 5 hypothetical profiles | Optional |
+| `/api/eligibility/check` (`asOf`) | POST | Time-machine evaluation as of a date (not persisted) | Optional |
+| `/api/eligibility/passport` | POST | Mint a signed shareable verdict snapshot | Required |
+| `/api/eligibility/passport/:token` | GET | Publicly verify a passport snapshot | Public |
 | `/api/eligibility/history` | GET | User's check history | Required |
 | `/api/investments/categories` | GET | List 9 investment categories | Optional |
 | `/api/rules` | GET/POST/DELETE | Eligibility rules | Required / Admin |

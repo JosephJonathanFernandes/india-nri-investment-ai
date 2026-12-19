@@ -78,6 +78,9 @@ export interface EligibilityEvaluation {
   missingInputs: string[];
   /** Number of candidate rules considered for this input. */
   rulesConsidered: number;
+  /** Time-machine mode: null for a current evaluation, else the as-of date. */
+  asOf: string | null;
+  mode: 'current' | 'historical' | 'projected';
 }
 
 /**
@@ -236,7 +239,8 @@ function formatAmount(n: number): string {
  */
 export async function evaluateEligibility(
   input: EligibilityInput,
-  lang: ServerLang = 'en'
+  lang: ServerLang = 'en',
+  asOf: Date | null = null
 ): Promise<EligibilityEvaluation> {
   const categories = await db.listInvestmentCategories(true);
   let category = categories.find(
@@ -250,7 +254,11 @@ export async function evaluateEligibility(
   }
 
   const now = new Date();
-  const allRules = await db.listEligibilityRules({ isActive: true, status: 'PUBLISHED' });
+  const referenceDate = asOf ?? now;
+  const timeMachine = asOf !== null;
+  const allRules = timeMachine
+    ? await db.listEligibilityRules({ isActive: true })
+    : await db.listEligibilityRules({ isActive: true, status: 'PUBLISHED' });
 
   // Filter rules relevant to this category + jurisdiction + investor category.
   const relevant = allRules.filter((r: StoreEligibilityRule) => {
@@ -271,9 +279,15 @@ export async function evaluateEligibility(
     ) {
       return false;
     }
-    // effective date range check
-    if (r.effectiveFrom && r.effectiveFrom > now) return false;
-    if (r.effectiveTo && r.effectiveTo < now) return false;
+    // effective date range check (against the reference/as-of date)
+    if (r.effectiveFrom && r.effectiveFrom > referenceDate) return false;
+    if (r.effectiveTo && r.effectiveTo < referenceDate) return false;
+    // Time machine: drafts join once their effectiveFrom has arrived
+    // (marked illustrative); archived rules never apply.
+    if (timeMachine) {
+      if (r.status === 'ARCHIVED') return false;
+      if (r.status === 'DRAFT' && !r.effectiveFrom) return false;
+    }
     return true;
   });
 
@@ -351,6 +365,8 @@ export async function evaluateEligibility(
     conflicts,
     missingInputs: [...missingInputs],
     rulesConsidered: relevant.length,
+    asOf: asOf ? asOf.toISOString() : null,
+    mode: !asOf ? 'current' : asOf.getTime() < now.getTime() ? 'historical' : 'projected',
   };
 }
 
