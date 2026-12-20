@@ -137,6 +137,45 @@ router.get('/', async (req: AuthRequest, res) => {
   res.json({ documents: docs.map(sanitize) });
 });
 
+const READINESS_TYPES = ['PAN_CARD', 'PASSPORT', 'ADDRESS_PROOF', 'BANK_STATEMENT'] as const;
+
+/**
+ * GET /api/documents/readiness
+ * Pre-flight readiness score: how many of the core KYC document types are on
+ * file (expiring-soon documents count half). Computed from vault metadata.
+ */
+router.get('/readiness', async (req: AuthRequest, res) => {
+  const docs = await db.listDocumentsByUser(req.user!.userId);
+  const items = READINESS_TYPES.map((documentType) => {
+    const matches = docs.filter((d: any) => d.documentType === documentType);
+    let status: 'PRESENT' | 'EXPIRING_SOON' | 'EXPIRED' | 'MISSING' = 'MISSING';
+    let nearestExpiry: string | null = null;
+    for (const doc of matches) {
+      const expiry = expiryStatus(doc.expiresAt);
+      if (expiry.label === 'VALID' || expiry.label === 'UNKNOWN') {
+        status = 'PRESENT';
+        nearestExpiry = doc.expiresAt ? new Date(doc.expiresAt).toISOString() : null;
+        break;
+      }
+      if (expiry.label === 'EXPIRING_SOON' && status === 'MISSING') {
+        status = 'EXPIRING_SOON';
+        nearestExpiry = doc.expiresAt ? new Date(doc.expiresAt).toISOString() : null;
+      } else if (expiry.label === 'EXPIRED' && status === 'MISSING') {
+        status = 'EXPIRED';
+      }
+    }
+    const score = status === 'PRESENT' ? 1 : status === 'EXPIRING_SOON' ? 0.5 : 0;
+    return { documentType, status, score, count: matches.length, nearestExpiry };
+  });
+
+  const total = items.reduce((sum, i) => sum + i.score, 0);
+  res.json({
+    scorePercent: Math.round((total / items.length) * 100),
+    items,
+    documentsTotal: docs.length,
+  });
+});
+
 /** GET /api/documents/:id */
 router.get('/:id', async (req: AuthRequest, res) => {
   const doc = await assertOwned(req, req.params.id, res);

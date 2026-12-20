@@ -31,6 +31,7 @@ export default function EligibilityHistory() {
   const navigate = useNavigate();
   const { id } = useParams<{ id?: string }>();
   const [checks, setChecks] = useState<any[]>([]);
+  const [changes, setChanges] = useState<any>(null);
   const [single, setSingle] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -52,6 +53,10 @@ export default function EligibilityHistory() {
       } else {
         const res: any = await api.get(`/eligibility/history`);
         setChecks(res.checks || []);
+        try {
+          const ch: any = await api.get(`/eligibility/changes`);
+          setChanges(ch);
+        } catch { /* changes digest is best-effort */ }
       }
     } catch {}
     setLoading(false);
@@ -164,6 +169,66 @@ export default function EligibilityHistory() {
                   </div>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {!id && changes && (
+          <Card className="p-5 mb-6">
+            <CardHeader className="p-0 pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" /> {t('chg.title')}
+              </CardTitle>
+              {changes.hasPrevious && changes.previous && (
+                <CardDescription className="text-sm">
+                  Last check {new Date(changes.previous.at).toLocaleString()} · {changes.previous.label}
+                  {changes.overallChanged && changes.current ? ` → ${changes.current.label}` : ''}
+                </CardDescription>
+              )}
+            </CardHeader>
+            <CardContent className="p-0 space-y-3">
+              {!changes.hasPrevious ? (
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('chg.noPrevious')}</p>
+              ) : changes.overallChanged ? (
+                <Badge variant="verification">{t('chg.overallChanged')}</Badge>
+              ) : null}
+              {changes.hasPrevious && (
+                <>
+                  {(changes.added ?? []).length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t('chg.added')}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {changes.added.map((a: any) => (
+                          <Badge key={a.ruleId} variant="eligible" className="text-[10px]">{a.ruleId} · {a.label}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {(changes.removed ?? []).length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t('chg.removed')}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {changes.removed.map((a: any) => (
+                          <Badge key={a.ruleId} variant="restriction" className="text-[10px]">{a.ruleId} · {a.outcome}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {(changes.changed ?? []).length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{t('chg.changed')}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {changes.changed.map((a: any) => (
+                          <Badge key={a.ruleId} variant="verification" className="text-[10px]">{a.ruleId}: {a.fromOutcome} → {a.toOutcome}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {(changes.added ?? []).length === 0 && (changes.removed ?? []).length === 0 && (changes.changed ?? []).length === 0 && (
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{t('chg.none')}</p>
+                  )}
+                </>
+              )}
             </CardContent>
           </Card>
         )}

@@ -47,6 +47,7 @@ const SECONDARY_LINKS: Array<{ key: TranslationKey; href: string }> = [
   { key: 'nav.familyProfiles', href: '/family' },
   { key: 'nav.documentVault', href: '/vault' },
   { key: 'nav.advisorWorkspace', href: '/advisor' },
+  { key: 'page.remittance', href: '/remittance' },
 ];
 
 export function Navbar() {

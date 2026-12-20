@@ -41,7 +41,18 @@ describe('Document Vault Page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    vi.mocked(api.get).mockResolvedValue({ documents: DOCUMENTS } as any);
+    vi.mocked(api.get).mockImplementation(async (url: string) =>
+      url.includes('readiness')
+        ? ({
+            scorePercent: 25,
+            items: [
+              { documentType: 'PAN_CARD', status: 'PRESENT', score: 1, count: 1, nearestExpiry: null },
+              { documentType: 'PASSPORT', status: 'MISSING', score: 0, count: 0, nearestExpiry: null },
+            ],
+            documentsTotal: DOCUMENTS.length,
+          } as any)
+        : ({ documents: DOCUMENTS } as any)
+    );
   });
 
   it('renders heading and upload controls', () => {
@@ -52,10 +63,15 @@ describe('Document Vault Page', () => {
     expect(screen.getByRole('button', { name: /Upload & extract fields/i })).toBeInTheDocument();
   });
 
+  it('shows the document readiness score', async () => {
+    render(<BrowserRouter><DocumentVault /></BrowserRouter>);
+    expect(await screen.findByText(/Readiness score: 25%/)).toBeInTheDocument();
+    expect(screen.getByText(/PRESENT/)).toBeInTheDocument();
+  });
+
   it('shows extracted fields and checklist mapping', async () => {
     render(<BrowserRouter><DocumentVault /></BrowserRouter>);
-    expect(await screen.findByText('PAN card')).toBeInTheDocument();
-    expect(screen.getByText(/AAAPL1234C/)).toBeInTheDocument();
+    expect(await screen.findByText(/AAAPL1234C/)).toBeInTheDocument();
     expect(screen.getByText(/Counts toward checklist: PAN card copy/)).toBeInTheDocument();
   });
 });

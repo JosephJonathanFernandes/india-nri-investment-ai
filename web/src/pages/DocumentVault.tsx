@@ -57,6 +57,7 @@ export default function DocumentVault() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [documents, setDocuments] = useState<any[]>([]);
+  const [readiness, setReadiness] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +73,10 @@ export default function DocumentVault() {
     try {
       const res = await api.get<{ documents: any[] }>('/documents');
       setDocuments(res.documents ?? []);
+      try {
+        const rd = await api.get<any>('/documents/readiness');
+        setReadiness(rd);
+      } catch { /* readiness is best-effort */ }
       setError(null);
     } catch (err: any) {
       setError(err.message || 'Failed to load documents.');
@@ -152,6 +157,7 @@ export default function DocumentVault() {
     try {
       await api.del(`/documents/${id}`);
       setDocuments((prev) => prev.filter((d) => d.id !== id));
+      await load();
     } catch (err: any) {
       setError(err.message || 'Failed to delete document.');
     }
@@ -213,6 +219,34 @@ export default function DocumentVault() {
             <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
             <span>{t('vault.expiredBanner').replace('{count}', String(expiringCount))}</span>
           </div>
+        )}
+
+        {readiness && (
+          <Card className="mb-8">
+            <CardHeader className="p-5 pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" /> {t('rd.title')}
+              </CardTitle>
+              <CardDescription>{t('rd.score')}: {readiness.scorePercent}%</CardDescription>
+            </CardHeader>
+            <CardContent className="p-5 pt-0">
+              <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-white/10 mb-4">
+                <div className="h-2 rounded-full bg-emerald-600" style={{ width: `${readiness.scorePercent}%` }} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {(readiness.items ?? []).map((item: any) => (
+                  <div key={item.documentType} className="flex items-center justify-between rounded-xl border border-gray-100 dark:border-white/10 p-3">
+                    <span className="text-xs font-medium text-navy-900 dark:text-white">
+                      {TYPE_LABEL[item.documentType] ?? item.documentType}
+                    </span>
+                    <Badge variant={item.status === 'PRESENT' ? 'eligible' : item.status === 'EXPIRING_SOON' ? 'verification' : 'restriction'} className="text-[10px]">
+                      {item.status.replace('_', ' ')}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         )}
 
         <Card className="mb-8">

@@ -1228,6 +1228,76 @@ DATE OF BIRTH 12/05/1990`;
     });
   });
 
+  describe('Remittance, Readiness & Rule Changes', () => {
+    it('should compare remittance channels for USD to INR', async () => {
+      const { status, data } = await request('POST', '/api/remittance/compare', {
+        amount: 5000,
+        fromCurrency: 'USD',
+      });
+      expect(status).toBe(200);
+      expect(data.comparison.rows.length).toBe(4);
+      expect(data.comparison.bestChannelId).toBeDefined();
+      const received = data.comparison.rows.map((r: any) => r.receivedInr);
+      expect([...received].sort((a: number, b: number) => b - a)).toEqual(received);
+    });
+
+    it('should score document readiness after uploading a PAN', async () => {
+      const before = await request('GET', '/api/documents/readiness', undefined, authToken);
+      expect(before.status).toBe(200);
+      expect(Array.isArray(before.data.items)).toBe(true);
+
+      const panText = 'PERMANENT ACCOUNT NUMBER\nAAAPL1234C\nNAME: Priya Sharma';
+      const created = await request(
+        'POST',
+        '/api/documents',
+        { name: 'PAN readiness', documentType: 'PAN_CARD', extractedText: panText },
+        authToken
+      );
+      expect(created.status).toBe(201);
+
+      const after = await request('GET', '/api/documents/readiness', undefined, authToken);
+      const pan = after.data.items.find((i: any) => i.documentType === 'PAN_CARD');
+      expect(pan.status).toBe('PRESENT');
+      expect(after.data.scorePercent).toBeGreaterThanOrEqual(25);
+    });
+
+    it('should diff rules changed since the latest check', async () => {
+      const cats = await request('GET', '/api/investments/categories');
+      const fdCategory = cats.data.categories.find((c: any) => c.name === 'Fixed Deposits');
+      expect(fdCategory).toBeDefined();
+
+      // Baseline check (FD-TAX-001 is still DRAFT, so it is not served).
+      const baseline = await request(
+        'POST',
+        '/api/eligibility/check',
+        { category: 'Fixed Deposits' },
+        authToken
+      );
+      expect(baseline.data.results.some((r: any) => r.ruleId === 'FD-TAX-001')).toBe(false);
+
+      // Admin publishes the draft FD tax rule.
+      const appLogin = await request('POST', '/api/auth/login', {
+        email: process.env.ADMIN_EMAIL ?? 'admin@nrisimplifier.local',
+        password: process.env.ADMIN_PASSWORD ?? 'AdminChangeMe123!',
+      });
+      const rules = await request('GET', '/api/rules', undefined, appLogin.data.accessToken);
+      const draft = rules.data.rules.find((r: any) => r.ruleId === 'FD-TAX-001');
+      expect(draft).toBeDefined();
+      const published = await request(
+        'POST',
+        `/api/admin/rules/${draft.id}/publish`,
+        undefined,
+        appLogin.data.accessToken
+      );
+      expect(published.status).toBe(200);
+
+      const diff = await request('GET', '/api/eligibility/changes', undefined, authToken);
+      expect(diff.status).toBe(200);
+      expect(diff.data.hasPrevious).toBe(true);
+      expect(diff.data.added.some((a: any) => a.ruleId === 'FD-TAX-001')).toBe(true);
+    });
+  });
+
   describe('Admin Endpoints', () => {
     let adminToken: string;
 

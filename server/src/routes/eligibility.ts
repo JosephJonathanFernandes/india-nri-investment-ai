@@ -353,4 +353,94 @@ router.get('/passport/:token', async (req, res) => {
   });
 });
 
+/**
+ * GET /api/eligibility/changes
+ * Diff the signed-in user's latest check against a fresh evaluation:
+ * rules added/removed/changed since that check, and overall outcome drift.
+ */
+router.get('/changes', requireAuth, async (req: AuthRequest, res) => {
+  const lang = parseLang((req.query as any)?.lang, req.headers['accept-language'] as string | undefined);
+  const labels = outcomeLabels(lang);
+
+  const checks = await db.listEligibilityChecksByUser(req.user!.userId);
+  const latest = checks[0];
+  if (!latest) {
+    res.json({ hasPrevious: false, added: [], removed: [], changed: [], overallChanged: false });
+    return;
+  }
+
+  const previousResults = await db.listEligibilityResultsByCheck(latest.id);
+  const categories = await db.listInvestmentCategories(true);
+  const category =
+    (latest.categoryId && categories.find((c: StoreInvestmentCategory) => c.id === latest.categoryId)?.name) ||
+    previousResults[0]?.category ||
+    null;
+
+  if (!category) {
+    res.json({ hasPrevious: true, previous: { checkId: latest.id, at: latest.createdAt, outcome: latest.overallOutcome }, current: null, added: [], removed: [], changed: [], overallChanged: false });
+    return;
+  }
+
+  const profile = await db.findUserProfileByUserId(req.user!.userId);
+  const current = await evaluateEligibility(
+    {
+      countryOfResidence: latest.countryOfResidence,
+      residencyStatus: latest.residencyStatus,
+      category,
+      investmentAmount: latest.investmentAmount ?? undefined,
+      repatriationPreference: latest.repatriationPreference ?? undefined,
+      existingBanking: profile?.existingBanking ?? [],
+    },
+    lang
+  );
+
+  const oldById = new Map<string, StoreEligibilityResult>();
+  for (const r of previousResults) {
+    if (r.ruleId) oldById.set(r.ruleId, r);
+  }
+  const newById = new Map(current.rules.map((r) => [r.ruleId, r]));
+
+  const added = current.rules
+    .filter((r) => !oldById.has(r.ruleId))
+    .map((r) => ({ ruleId: r.ruleId, outcome: r.outcome, label: labels[r.outcome] ?? r.outcome, version: r.version }));
+
+  const removed = previousResults
+    .filter((r) => r.ruleId && !newById.has(r.ruleId))
+    .map((r) => ({ ruleId: r.ruleId, outcome: r.outcome, version: r.version }));
+
+  const changed = current.rules
+    .filter((r) => {
+      const old = oldById.get(r.ruleId);
+      return old && (old.outcome !== r.outcome || old.version !== r.version);
+    })
+    .map((r) => {
+      const old = oldById.get(r.ruleId)!;
+      return {
+        ruleId: r.ruleId,
+        fromOutcome: old.outcome,
+        toOutcome: r.outcome,
+        fromVersion: old.version,
+        toVersion: r.version,
+      };
+    });
+
+  res.json({
+    hasPrevious: true,
+    previous: {
+      checkId: latest.id,
+      at: latest.createdAt,
+      outcome: latest.overallOutcome,
+      label: labels[latest.overallOutcome as keyof typeof labels] ?? latest.overallOutcome,
+    },
+    current: {
+      outcome: current.overallOutcome,
+      label: labels[current.overallOutcome] ?? current.overallOutcome,
+    },
+    overallChanged: latest.overallOutcome !== current.overallOutcome,
+    added,
+    removed,
+    changed,
+  });
+});
+
 export default router;
