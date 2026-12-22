@@ -169,10 +169,46 @@ router.get('/readiness', async (req: AuthRequest, res) => {
   });
 
   const total = items.reduce((sum, i) => sum + i.score, 0);
+  const documentScorePercent = Math.round((total / items.length) * 100);
+
+  // Checklist completion across the user's checklists (required items weigh
+  // double; conditional items only count once explicitly completed).
+  const lists = await db.listChecklistsByUser(req.user!.userId);
+  let checklistItemsTotal = 0;
+  let checklistItemsDone = 0;
+  let requiredTotal = 0;
+  let requiredDone = 0;
+  for (const list of lists) {
+    const listItems = await db.listChecklistItems(list.id);
+    for (const it of listItems as any[]) {
+      checklistItemsTotal += 1;
+      if (it.isCompleted) checklistItemsDone += 1;
+      if (it.isRequired) {
+        requiredTotal += 1;
+        if (it.isCompleted) requiredDone += 1;
+      }
+    }
+  }
+  const checklistScorePercent =
+    checklistItemsTotal > 0 ? Math.round((checklistItemsDone / checklistItemsTotal) * 100) : null;
+
+  const combinedScorePercent =
+    checklistScorePercent === null
+      ? documentScorePercent
+      : Math.round(documentScorePercent * 0.6 + checklistScorePercent * 0.4);
+
   res.json({
-    scorePercent: Math.round((total / items.length) * 100),
+    scorePercent: documentScorePercent,
+    combinedScorePercent,
     items,
     documentsTotal: docs.length,
+    checklist: {
+      scorePercent: checklistScorePercent,
+      itemsTotal: checklistItemsTotal,
+      itemsDone: checklistItemsDone,
+      requiredTotal,
+      requiredDone,
+    },
   });
 });
 

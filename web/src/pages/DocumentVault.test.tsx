@@ -45,11 +45,13 @@ describe('Document Vault Page', () => {
       url.includes('readiness')
         ? ({
             scorePercent: 25,
+            combinedScorePercent: 35,
             items: [
               { documentType: 'PAN_CARD', status: 'PRESENT', score: 1, count: 1, nearestExpiry: null },
               { documentType: 'PASSPORT', status: 'MISSING', score: 0, count: 0, nearestExpiry: null },
             ],
             documentsTotal: DOCUMENTS.length,
+            checklist: { scorePercent: 50, itemsTotal: 4, itemsDone: 2, requiredTotal: 2, requiredDone: 1 },
           } as any)
         : ({ documents: DOCUMENTS } as any)
     );
@@ -66,6 +68,8 @@ describe('Document Vault Page', () => {
   it('shows the document readiness score', async () => {
     render(<BrowserRouter><DocumentVault /></BrowserRouter>);
     expect(await screen.findByText(/Readiness score: 25%/)).toBeInTheDocument();
+    expect(screen.getByText(/Combined readiness.*35%/)).toBeInTheDocument();
+    expect(screen.getByText(/2\/4 items done/)).toBeInTheDocument();
     expect(screen.getByText(/PRESENT/)).toBeInTheDocument();
   });
 

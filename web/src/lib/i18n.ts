@@ -401,6 +401,11 @@ const en = {
   'chg.noPrevious': 'Run an eligibility check to see future rule changes here.',
   'rd.title': 'Document readiness',
   'rd.score': 'Readiness score',
+  'rd.combined': 'Combined readiness (documents + checklist)',
+  'rd.documents': 'Documents',
+  'rd.checklist': 'Checklists',
+  'rd.checklistMeta': '{done}/{total} items done · {reqDone}/{reqTotal} required',
+  'rd.noChecklist': 'Create a checklist to include it in readiness.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -795,6 +800,11 @@ const hi: Record<TranslationKey, string> = {
   'chg.noPrevious': 'भविष्य के नियम परिवर्तन यहां देखने के लिए पात्रता जांच चलाएं।',
   'rd.title': 'दस्तावेज़ तत्परता',
   'rd.score': 'तत्परता स्कोर',
+  'rd.combined': 'संयुक्त तत्परता (दस्तावेज़ + चेकलिस्ट)',
+  'rd.documents': 'दस्तावेज़',
+  'rd.checklist': 'चेकलिस्ट',
+  'rd.checklistMeta': '{done}/{total} आइटम पूर्ण · {reqDone}/{reqTotal} आवश्यक',
+  'rd.noChecklist': 'तत्परता में शामिल करने के लिए चेकलिस्ट बनाएं।',
 };
 
 export const TRANSLATIONS: Record<Language, Record<TranslationKey, string>> = { en, hi };

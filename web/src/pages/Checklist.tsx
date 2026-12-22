@@ -72,7 +72,6 @@ export default function Checklist() {
         isConditional: true,
         order: items.length,
       });
-      setActiveId(activeId); // refresh
       await loadChecklists();
       setNewItem('');
     } catch (err: any) {
@@ -152,6 +151,24 @@ export default function Checklist() {
     },
   ];
 
+  const loadStarterItems = async () => {
+    if (!activeId || items.length > 0) return;
+    try {
+      for (const [idx, d] of defaultItems.entries()) {
+        await api.post(`/checklists/${activeId}/items`, {
+          title: d.title,
+          description: d.desc,
+          isRequired: d.required,
+          isConditional: d.conditional ?? false,
+          order: idx,
+        });
+      }
+      await loadChecklists();
+    } catch (err: any) {
+      setError(err.message || 'Failed to load starter items.');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-navy-900">
       <Navbar />
@@ -209,33 +226,56 @@ export default function Checklist() {
                       {t('cl.noChecklists')}
                     </p>
                   )}
-                  {checklists.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => {
-                        setActiveId(c.id);
-                        setError(null);
-                      }}
-                      className={cn(
-                        'w-full text-left px-3 py-2 rounded-lg border text-sm transition-colors',
-                        activeId === c.id
-                          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 text-navy-900 dark:text-white'
-                          : 'border-transparent text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/10'
-                      )}
-                    >
-                      <FileText className="w-4 h-4 mr-2 text-gray-400" /> {c.title}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteList(c.id);
+                  {checklists.map((c) => {
+                    const total = (c.items || []).length;
+                    const done = (c.items || []).filter((i: any) => i.isCompleted).length;
+                    return (
+                      <div
+                        key={c.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => {
+                          setActiveId(c.id);
+                          setError(null);
                         }}
-                        className="ml-auto opacity-0 group-hover:opacity-100 text-red-500"
-                        aria-label="Delete"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setActiveId(c.id);
+                          }
+                        }}
+                        className={cn(
+                          'group w-full text-left px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer',
+                          activeId === c.id
+                            ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 text-navy-900 dark:text-white'
+                            : 'border-transparent text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/10'
+                        )}
                       >
-                        <AlertTriangle className="w-3 h-3" />
-                      </button>
-                    </button>
-                  ))}
+                        <div className="flex items-center">
+                          <FileText className="w-4 h-4 mr-2 text-gray-400" /> <span className="flex-1">{c.title}</span>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteList(c.id);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 text-red-500"
+                            aria-label="Delete"
+                          >
+                            <AlertTriangle className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <div className="mt-2 w-full h-1.5 rounded-full bg-gray-100 dark:bg-white/10">
+                          <div
+                            className="h-1.5 rounded-full bg-emerald-600"
+                            style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }}
+                          />
+                        </div>
+                        <p className="mt-1 text-[11px] text-gray-400">
+                          {done}/{total}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -274,7 +314,10 @@ export default function Checklist() {
                   <div className="border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden">
                     {items.length === 0 && (
                       <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                        {t('cl.noItems')}
+                        <p className="mb-4">{t('cl.noItems')}</p>
+                        <Button variant="emerald" size="sm" onClick={loadStarterItems}>
+                          Load starter items
+                        </Button>
                       </div>
                     )}
                     <div className="divide-y divide-gray-100 dark:divide-white/10">

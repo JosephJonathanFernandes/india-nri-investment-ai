@@ -1259,6 +1259,44 @@ DATE OF BIRTH 12/05/1990`;
       const pan = after.data.items.find((i: any) => i.documentType === 'PAN_CARD');
       expect(pan.status).toBe('PRESENT');
       expect(after.data.scorePercent).toBeGreaterThanOrEqual(25);
+      // Combined score reflects documents (+ any pre-existing checklist items
+      // from shared-suite state): bounded by the document score and 100.
+      expect(after.data.combinedScorePercent).toBeGreaterThanOrEqual(0);
+      expect(after.data.combinedScorePercent).toBeLessThanOrEqual(100);
+      if (after.data.checklist.itemsTotal === 0) {
+        expect(after.data.combinedScorePercent).toBe(after.data.scorePercent);
+      }
+
+      // Create a checklist with 2 of 4 items done (1 of 2 required done).
+      const list = await request('POST', '/api/checklists', { title: 'Readiness checklist' }, authToken);
+      const itemIds: string[] = [];
+      for (const [title, isRequired] of [
+        ['PAN card', true],
+        ['Passport', true],
+        ['FATCA declaration', false],
+        ['Broker forms', false],
+      ] as const) {
+        const it = await request(
+          'POST',
+          `/api/checklists/${list.data.checklist.id}/items`,
+          { title, isRequired },
+          authToken
+        );
+        itemIds.push(it.data.item.id);
+      }
+      await request('PUT', `/api/checklists/${list.data.checklist.id}/items/${itemIds[0]}`, { isCompleted: true }, authToken);
+      await request('PUT', `/api/checklists/${list.data.checklist.id}/items/${itemIds[2]}`, { isCompleted: true }, authToken);
+
+      const combined = await request('GET', '/api/documents/readiness', undefined, authToken);
+      // Our assertion is on the delta: +2 done / +2 required-done vs the pre-checklist baseline.
+      expect(combined.data.checklist.itemsDone - after.data.checklist.itemsDone).toBe(2);
+      expect(combined.data.checklist.requiredDone - after.data.checklist.requiredDone).toBe(1);
+      expect(combined.data.checklist.itemsTotal - after.data.checklist.itemsTotal).toBe(4);
+      expect(combined.data.combinedScorePercent).toBe(
+        Math.round(
+          combined.data.scorePercent * 0.6 + combined.data.checklist.scorePercent * 0.4
+        )
+      );
     });
 
     it('should diff rules changed since the latest check', async () => {

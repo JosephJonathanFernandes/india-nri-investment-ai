@@ -230,9 +230,29 @@ export default function DocumentVault() {
               <CardDescription>{t('rd.score')}: {readiness.scorePercent}%</CardDescription>
             </CardHeader>
             <CardContent className="p-5 pt-0">
-              <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-white/10 mb-4">
-                <div className="h-2 rounded-full bg-emerald-600" style={{ width: `${readiness.scorePercent}%` }} />
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                {t('rd.combined')}: {readiness.combinedScorePercent ?? readiness.scorePercent}%
+              </p>
+              <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-white/10 mb-2">
+                <div className="h-2 rounded-full bg-emerald-600" style={{ width: `${readiness.combinedScorePercent ?? readiness.scorePercent}%` }} />
               </div>
+              {readiness.checklist && readiness.checklist.itemsTotal > 0 ? (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                  {t('rd.documents')} {readiness.scorePercent}% · {t('rd.checklist')}{' '}
+                  {t('rd.checklistMeta')
+                    .replace('{done}', String(readiness.checklist.itemsDone))
+                    .replace('{total}', String(readiness.checklist.itemsTotal))
+                    .replace('{reqDone}', String(readiness.checklist.requiredDone))
+                    .replace('{reqTotal}', String(readiness.checklist.requiredTotal))}
+                </p>
+              ) : (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                  {t('rd.noChecklist')}{' '}
+                  <button className="text-emerald-600 dark:text-emerald-400 hover:underline" onClick={() => navigate('/checklist')}>
+                    {t('nav.checklist')}
+                  </button>
+                </p>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {(readiness.items ?? []).map((item: any) => (
                   <div key={item.documentType} className="flex items-center justify-between rounded-xl border border-gray-100 dark:border-white/10 p-3">
