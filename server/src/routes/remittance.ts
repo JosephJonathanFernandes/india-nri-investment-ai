@@ -10,12 +10,13 @@ const compareSchema = z.object({
   amount: z.number().positive('Amount must be positive'),
   fromCurrency: z.enum(Object.keys(MID_RATES_TO_INR) as [string, ...string[]]),
   toCurrency: z.enum(Object.keys(MID_RATES_TO_INR) as [string, ...string[]]).optional(),
+  mode: z.enum(['send', 'receive']).optional(),
 });
 
 /** POST /api/remittance/compare */
 router.post('/compare', optionalAuth, validate(compareSchema), async (req, res) => {
-  const { amount, fromCurrency, toCurrency } = req.body as z.infer<typeof compareSchema>;
-  res.json({ comparison: compareRemittance(amount, fromCurrency, toCurrency ?? 'INR') });
+  const { amount, fromCurrency, toCurrency, mode } = req.body as z.infer<typeof compareSchema>;
+  res.json({ comparison: compareRemittance(amount, fromCurrency, toCurrency ?? 'INR', mode ?? 'send') });
 });
 
 /** GET /api/remittance/currencies */

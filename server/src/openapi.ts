@@ -803,7 +803,7 @@ export const openapiSpec = {
     '/api/documents/{id}/download': { get: { tags: ['Documents'], summary: 'Download stored file bytes', security: [{ bearerAuth: [] }] } },
     '/api/documents/readiness': { get: { tags: ['Documents'], summary: 'Combined pre-flight score: core KYC document types (expiring-soon counts half) 60% + checklist completion 40%', security: [{ bearerAuth: [] }] } },
     '/api/eligibility/changes': { get: { tags: ['Eligibility'], summary: 'Rules added/removed/changed since the latest check (diff vs fresh evaluation)', security: [{ bearerAuth: [] }] } },
-    '/api/remittance/compare': { post: { tags: ['Remittance'], summary: 'Compare remittance channels by total cost vs illustrative mid-market rates (optional auth)' } },
+    '/api/remittance/compare': { post: { tags: ['Remittance'], summary: 'Compare remittance channels by total cost vs illustrative mid-market rates; mode=receive solves send amounts for an INR target (optional auth)' } },
     '/api/remittance/currencies': { get: { tags: ['Remittance'], summary: 'Supported currencies for remittance comparison' } },
     '/api/advisor/clients': {
       get: { tags: ['Advisor'], summary: 'List my clients', security: [{ bearerAuth: [] }] },

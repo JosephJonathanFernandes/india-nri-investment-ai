@@ -19,6 +19,7 @@ vi.mock('@/context/AuthContext', () => ({
 
 const COMPARISON = {
   version: '2026.1-illustrative',
+  mode: 'send',
   amount: 5000,
   fromCurrency: 'USD',
   toCurrency: 'INR',
@@ -56,5 +57,21 @@ describe('Remittance Page', () => {
     expect(await screen.findByText(/Brokerage FX transfer/)).toBeInTheDocument();
     expect(screen.getByText(/Best value/)).toBeInTheDocument();
     expect(screen.getByText(/Educational only/)).toBeInTheDocument();
+  });
+
+  it('renders reverse (receive-target) mode', async () => {
+    vi.mocked(api.post).mockResolvedValue({
+      comparison: {
+        ...COMPARISON,
+        mode: 'receive',
+        amount: 500000,
+        rows: [
+          { ...COMPARISON.rows[0], sendAmount: 6054.32, savingsVsWorstInr: 12345, receivedInr: 500000 },
+        ],
+      },
+    } as any);
+    render(<BrowserRouter><Remittance /></BrowserRouter>);
+    expect(await screen.findByText(/6,054\.32 USD/)).toBeInTheDocument();
+    expect(screen.getByText(/Saves vs priciest channel/)).toBeInTheDocument();
   });
 });

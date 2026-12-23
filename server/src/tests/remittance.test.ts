@@ -34,4 +34,28 @@ describe('remittance comparison', () => {
     expect(cmp.midRate).toBe(1);
     expect(cmp.rows[0].effectiveRate).toBeLessThanOrEqual(1);
   });
+
+  it('reverse mode: every channel delivers the INR target, ranked by smallest send amount', () => {
+    const cmp = compareRemittance(500000, 'USD', 'INR', 'receive');
+    expect(cmp.mode).toBe('receive');
+    for (const row of cmp.rows) {
+      expect(Math.abs(row.receivedInr - 500000)).toBeLessThan(2); // rounding only
+      expect(row.sendAmount).toBeGreaterThan(0);
+      expect(row.savingsVsWorstInr).toBeGreaterThanOrEqual(0);
+    }
+    const sends = cmp.rows.map((r) => r.sendAmount!);
+    expect([...sends].sort((a, b) => a - b)).toEqual(sends);
+    expect(cmp.bestChannelId).toBe('broker-fx');
+    const worst = cmp.rows[cmp.rows.length - 1];
+    expect(worst.savingsVsWorstInr).toBe(0);
+    expect(cmp.rows[0].savingsVsWorstInr).toBeGreaterThan(0);
+  });
+
+  it('reverse mode round-trips through send mode', () => {
+    const rev = compareRemittance(250000, 'GBP', 'INR', 'receive');
+    const best = rev.rows[0];
+    const fwd = compareRemittance(best.sendAmount!, 'GBP', 'INR', 'send');
+    const fwdRow = fwd.rows.find((r) => r.channelId === best.channelId)!;
+    expect(Math.abs(fwdRow.receivedInr - 250000)).toBeLessThan(5);
+  });
 });

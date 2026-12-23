@@ -15,6 +15,7 @@ const inr = (n: number) =>
 export default function Remittance() {
   const { t } = useLanguage();
   const [currencies, setCurrencies] = useState<string[]>(['USD', 'EUR', 'GBP', 'AED']);
+  const [mode, setMode] = useState<'send' | 'receive'>('send');
   const [amount, setAmount] = useState('5000');
   const [fromCurrency, setFromCurrency] = useState('USD');
   const [comparison, setComparison] = useState<any>(null);
@@ -35,6 +36,7 @@ export default function Remittance() {
       const res = await api.post<any>('/remittance/compare', {
         amount: Number(amount),
         fromCurrency,
+        mode,
       });
       setComparison(res.comparison);
     } catch (err: any) {
@@ -60,7 +62,16 @@ export default function Remittance() {
           <CardContent className="p-5">
             <form onSubmit={compare} className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('rem.amount')}</label>
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('rem.modeSend')} / {t('rem.modeReceive')}</label>
+                <Select value={mode} onChange={(e) => setMode(e.target.value as 'send' | 'receive')} className="w-44">
+                  <option value="send">{t('rem.modeSend')}</option>
+                  <option value="receive">{t('rem.modeReceive')}</option>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                  {mode === 'receive' ? t('rem.targetTarget') : t('rem.amount')}
+                </label>
                 <Input type="number" min="1" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} required className="w-40" />
               </div>
               <div className="space-y-1">
@@ -77,7 +88,10 @@ export default function Remittance() {
         {comparison && (
           <>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-              {comparison.amount.toLocaleString()} {comparison.fromCurrency} · mid-market 1 {comparison.fromCurrency} = ₹{comparison.midRate} · {comparison.version}
+              {comparison.mode === 'receive'
+                ? `${t('rem.targetTarget')}: ₹${comparison.amount.toLocaleString()} · ${t('rem.fromCurrency')} ${comparison.fromCurrency}`
+                : `${comparison.amount.toLocaleString()} ${comparison.fromCurrency}`}
+              {' · '}mid-market 1 {comparison.fromCurrency} = ₹{comparison.midRate} · {comparison.version}
             </p>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
               {comparison.rows.map((row: any) => (
@@ -88,15 +102,33 @@ export default function Remittance() {
                       <Badge variant="eligible" className="text-[10px]"><Trophy className="w-3 h-3 mr-1" />{t('rem.best')}</Badge>
                     )}
                   </div>
-                  <p className="text-2xl font-bold text-navy-900 dark:text-white mb-1">
-                    ₹{inr(row.receivedInr)} <span className="text-sm font-normal text-gray-500">{t('rem.received')}</span>
-                  </p>
-                  <dl className="space-y-1 mb-3 text-xs">
-                    <div className="flex justify-between"><dt className="text-gray-400">{t('rem.totalCost')}</dt><dd className="font-mono">₹{inr(row.totalCostInr)} ({row.costPercent}%)</dd></div>
-                    <div className="flex justify-between"><dt className="text-gray-400">{t('rem.fee')}</dt><dd className="font-mono">₹{inr(row.feeInr)}</dd></div>
-                    <div className="flex justify-between"><dt className="text-gray-400">{t('rem.fxCost')}</dt><dd className="font-mono">₹{inr(row.fxMarkupCostInr)}</dd></div>
-                    <div className="flex justify-between"><dt className="text-gray-400">{t('rem.effectiveRate')}</dt><dd className="font-mono">₹{row.effectiveRate}</dd></div>
-                  </dl>
+                  {comparison.mode === 'receive' ? (
+                    <>
+                      <p className="text-2xl font-bold text-navy-900 dark:text-white mb-1">
+                        {row.sendAmount.toLocaleString()} {comparison.fromCurrency}{' '}
+                        <span className="text-sm font-normal text-gray-500">{t('rem.youSend')} → ₹{inr(row.receivedInr)}</span>
+                      </p>
+                      <dl className="space-y-1 mb-3 text-xs">
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.savingsVsWorst')}</dt><dd className="font-mono text-emerald-600 dark:text-emerald-400">₹{inr(row.savingsVsWorstInr ?? 0)}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.totalCost')}</dt><dd className="font-mono">₹{inr(row.totalCostInr)} ({row.costPercent}%)</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.fee')}</dt><dd className="font-mono">₹{inr(row.feeInr)}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.fxCost')}</dt><dd className="font-mono">₹{inr(row.fxMarkupCostInr)}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.effectiveRate')}</dt><dd className="font-mono">₹{row.effectiveRate}</dd></div>
+                      </dl>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-2xl font-bold text-navy-900 dark:text-white mb-1">
+                        ₹{inr(row.receivedInr)} <span className="text-sm font-normal text-gray-500">{t('rem.received')}</span>
+                      </p>
+                      <dl className="space-y-1 mb-3 text-xs">
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.totalCost')}</dt><dd className="font-mono">₹{inr(row.totalCostInr)} ({row.costPercent}%)</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.fee')}</dt><dd className="font-mono">₹{inr(row.feeInr)}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.fxCost')}</dt><dd className="font-mono">₹{inr(row.fxMarkupCostInr)}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-400">{t('rem.effectiveRate')}</dt><dd className="font-mono">₹{row.effectiveRate}</dd></div>
+                      </dl>
+                    </>
+                  )}
                   <p className="text-xs text-gray-500 dark:text-gray-400">{row.note}</p>
                 </Card>
               ))}

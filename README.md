@@ -60,7 +60,7 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Eligibility Checker** | Deterministic rules engine across 9 investment categories × 7 countries × NRI/OCI/Other statuses (57 versioned rules) |
 | **Regulatory Time Machine** | Re-run any check/simulator scenario as of a past or future date: rule effective windows and drafts that take effect by then join the verdict (marked illustrative), with historical/projected mode badges |
 | **Eligibility Passport** | Mint a signed, shareable verdict link (30-day JWT snapshot of outcome + rule versions) that anyone can verify publicly at `/passport/:token` — no account needed |
-| **Remittance Cost Comparer** | Compare sending money to India across 4 channels by total cost (fees + FX markup vs illustrative mid-market rates), effective rate and amount received; versioned reference rates, clearly marked illustrative |
+| **Remittance Cost Comparer** | Compare sending money to India across 4 channels by total cost (fees + FX markup vs illustrative mid-market rates), effective rate and amount received; reverse mode ("recipient receives INR X") solves each channel's required send amount with savings vs the priciest channel; versioned reference rates, clearly marked illustrative |
 | **Rules-Changed Digest** | On the history page, diffs your latest check against a fresh evaluation — rules newly applicable, removed, or with changed outcomes/versions since that check |
 | **Document Readiness Score** | Combined pre-flight score in the vault: document presence (PAN/passport/address proof/bank statement, expiring-soon counts half) weighted 60% + checklist completion (required items tracked separately) weighted 40% — shows both components |
 | **AI Regulatory Assistant** | RAG-enabled chat (OpenAI GPT-4o-mini with mock fallback), cites RBI/SEBI/Income Tax sources, separates eligibility from tax advice |
@@ -356,7 +356,7 @@ Tests cover:
 | `/api/eligibility/passport/:token` | GET | Publicly verify a passport snapshot | Public |
 | `/api/eligibility/history` | GET | User's check history | Required |
 | `/api/eligibility/changes` | GET | Rules added/removed/changed since your latest check | Required |
-| `/api/remittance/compare` | POST | Compare remittance channels by total cost (illustrative) | Optional |
+| `/api/remittance/compare` | POST | Compare remittance channels (`mode: send|receive`; receive solves send amounts for an INR target) (illustrative) | Optional |
 | `/api/remittance/currencies` | GET | Supported currencies | Public |
 | `/api/documents/readiness` | GET | Combined pre-flight score (documents 60% + checklist 40%) | Required |
 | `/api/investments/categories` | GET | List 9 investment categories | Optional |
