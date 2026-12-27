@@ -171,13 +171,15 @@ router.get('/readiness', async (req: AuthRequest, res) => {
   const total = items.reduce((sum, i) => sum + i.score, 0);
   const documentScorePercent = Math.round((total / items.length) * 100);
 
-  // Checklist completion across the user's checklists (required items weigh
-  // double; conditional items only count once explicitly completed).
+  // Checklist completion across the user's checklists. Also collects the top
+  // incomplete REQUIRED items (list order, then item order) so the vault can
+  // surface "what's still missing" without a page hop.
   const lists = await db.listChecklistsByUser(req.user!.userId);
   let checklistItemsTotal = 0;
   let checklistItemsDone = 0;
   let requiredTotal = 0;
   let requiredDone = 0;
+  const incompleteRequired: Array<{ checklistId: string; checklistTitle: string; itemId: string; title: string }> = [];
   for (const list of lists) {
     const listItems = await db.listChecklistItems(list.id);
     for (const it of listItems as any[]) {
@@ -185,7 +187,16 @@ router.get('/readiness', async (req: AuthRequest, res) => {
       if (it.isCompleted) checklistItemsDone += 1;
       if (it.isRequired) {
         requiredTotal += 1;
-        if (it.isCompleted) requiredDone += 1;
+        if (it.isCompleted) {
+          requiredDone += 1;
+        } else if (incompleteRequired.length < 3) {
+          incompleteRequired.push({
+            checklistId: list.id,
+            checklistTitle: (list as any).title ?? '',
+            itemId: it.id,
+            title: it.title,
+          });
+        }
       }
     }
   }
@@ -208,6 +219,7 @@ router.get('/readiness', async (req: AuthRequest, res) => {
       itemsDone: checklistItemsDone,
       requiredTotal,
       requiredDone,
+      incompleteRequired,
     },
   });
 });

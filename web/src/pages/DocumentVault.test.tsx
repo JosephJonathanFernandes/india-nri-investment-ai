@@ -51,7 +51,10 @@ describe('Document Vault Page', () => {
               { documentType: 'PASSPORT', status: 'MISSING', score: 0, count: 0, nearestExpiry: null },
             ],
             documentsTotal: DOCUMENTS.length,
-            checklist: { scorePercent: 50, itemsTotal: 4, itemsDone: 2, requiredTotal: 2, requiredDone: 1 },
+            checklist: {
+              scorePercent: 50, itemsTotal: 4, itemsDone: 2, requiredTotal: 2, requiredDone: 1,
+              incompleteRequired: [{ checklistId: 'c1', checklistTitle: 'My checklist', itemId: 'i1', title: 'Passport' }],
+            },
           } as any)
         : ({ documents: DOCUMENTS } as any)
     );
@@ -70,6 +73,10 @@ describe('Document Vault Page', () => {
     expect(await screen.findByText(/Readiness score: 25%/)).toBeInTheDocument();
     expect(screen.getByText(/Combined readiness.*35%/)).toBeInTheDocument();
     expect(screen.getByText(/2\/4 items done/)).toBeInTheDocument();
+    expect(screen.getByText(/Still missing/)).toBeInTheDocument();
+    expect(
+      screen.getAllByText((_content, el) => (el?.textContent ?? '').trim() === 'Passport · My checklist').length
+    ).toBeGreaterThan(0);
     expect(screen.getByText(/PRESENT/)).toBeInTheDocument();
   });
 

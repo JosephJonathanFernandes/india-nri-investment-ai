@@ -411,6 +411,8 @@ const en = {
   'rd.checklist': 'Checklists',
   'rd.checklistMeta': '{done}/{total} items done · {reqDone}/{reqTotal} required',
   'rd.noChecklist': 'Create a checklist to include it in readiness.',
+  'rd.stillMissing': 'Still missing (required items)',
+  'rd.openChecklist': 'Open checklist',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -815,6 +817,8 @@ const hi: Record<TranslationKey, string> = {
   'rd.checklist': 'चेकलिस्ट',
   'rd.checklistMeta': '{done}/{total} आइटम पूर्ण · {reqDone}/{reqTotal} आवश्यक',
   'rd.noChecklist': 'तत्परता में शामिल करने के लिए चेकलिस्ट बनाएं।',
+  'rd.stillMissing': 'अभी भी अनुपलब्ध (आवश्यक आइटम)',
+  'rd.openChecklist': 'चेकलिस्ट खोलें',
 };
 
 export const TRANSLATIONS: Record<Language, Record<TranslationKey, string>> = { en, hi };

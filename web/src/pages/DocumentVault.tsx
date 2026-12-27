@@ -253,6 +253,27 @@ export default function DocumentVault() {
                   </button>
                 </p>
               )}
+              {(readiness.checklist?.incompleteRequired ?? []).length > 0 && (
+                <div className="mb-4">
+                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">{t('rd.stillMissing')}</p>
+                  <ul className="space-y-1.5">
+                    {(readiness.checklist.incompleteRequired as any[]).map((it: any) => (
+                      <li key={it.itemId} className="flex items-center justify-between rounded-xl border border-gray-100 dark:border-white/10 px-3 py-2">
+                        <span className="text-xs text-navy-900 dark:text-white">
+                          {it.title}
+                          {it.checklistTitle ? <span className="text-gray-400"> · {it.checklistTitle}</span> : null}
+                        </span>
+                        <button
+                          className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline"
+                          onClick={() => navigate('/checklist')}
+                        >
+                          {t('rd.openChecklist')}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {(readiness.items ?? []).map((item: any) => (
                   <div key={item.documentType} className="flex items-center justify-between rounded-xl border border-gray-100 dark:border-white/10 p-3">

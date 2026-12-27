@@ -40,7 +40,7 @@ Windows/PowerShell notes: `npx tsc` once silently masked a failure via the shim 
 - Copy root `.env.example` to `server/.env` (Prisma CLI/local dev; Compose injects its own env); never commit secrets. Demo seeds: admin `admin@nrisimplifier.local` / `AdminChangeMe123!`, advisor `advisor@nrisimplifier.local` / `AdvisorChangeMe123!` (Compose admin default differs).
 - In-memory fallback means tests/demo run without Postgres; CI proves the Prisma path with a Postgres 15 service.
 - Passkeys need a real authenticator over HTTPS/localhost (tests cover options/rejection only); email is SMTP → webhook relay → log-only and `sendEmail` never throws into request paths.
-- CI: `.github/workflows/ci.yml` and `ci-cd.yml` both run on push/PR to `main`; `ci-cd.yml` is the superset (adds web `npm test` + Docker builds) — `ci.yml`'s frontend job runs typecheck+build only.
+- CI: `.github/workflows/ci.yml` and `ci-cd.yml` both run on push/PR to `main` with overlapping jobs; `ci-cd.yml` is the superset (adds Docker builds + a placeholder deploy job). Both run server tests with a Postgres 15 service and full web tests.
 
 ## Workflows
 

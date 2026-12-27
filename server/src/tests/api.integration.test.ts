@@ -1291,6 +1291,13 @@ DATE OF BIRTH 12/05/1990`;
       // Our assertion is on the delta: +2 done / +2 required-done vs the pre-checklist baseline.
       expect(combined.data.checklist.itemsDone - after.data.checklist.itemsDone).toBe(2);
       expect(combined.data.checklist.requiredDone - after.data.checklist.requiredDone).toBe(1);
+      // The incomplete required item we created surfaces in the top-3 list.
+      expect(
+        combined.data.checklist.incompleteRequired.some(
+          (i: any) => i.title === 'Passport' && i.checklistTitle === 'Readiness checklist'
+        )
+      ).toBe(true);
+      expect(combined.data.checklist.incompleteRequired.length).toBeLessThanOrEqual(3);
       expect(combined.data.checklist.itemsTotal - after.data.checklist.itemsTotal).toBe(4);
       expect(combined.data.combinedScorePercent).toBe(
         Math.round(
