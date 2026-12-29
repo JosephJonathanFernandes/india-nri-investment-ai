@@ -31,6 +31,7 @@ import DocumentVault from '@/pages/DocumentVault';
 import AdvisorWorkspace from '@/pages/AdvisorWorkspace';
 import Passport from '@/pages/Passport';
 import Remittance from '@/pages/Remittance';
+import RemittanceQuote from '@/pages/RemittanceQuote';
 import { Navbar } from '@/components/layout/Navbar';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import { LanguageProvider } from '@/context/LanguageContext';
@@ -69,6 +70,7 @@ export default function App() {
             <Route path="/advisor" element={<AdvisorWorkspace />} />
             <Route path="/passport/:token" element={<Passport />} />
             <Route path="/remittance" element={<Remittance />} />
+            <Route path="/remittance/quote/:token" element={<RemittanceQuote />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/checklist" element={<Checklist />} />
             <Route path="/comparison" element={<Comparison />} />

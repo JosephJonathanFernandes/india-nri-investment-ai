@@ -6,6 +6,7 @@ import { validate, apiError } from '../middleware/validation';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { auditLog } from '../middleware/audit';
 import { extractFieldsFromText, expiryStatus, DOCUMENT_LABELS } from '../services/documentOcr';
+import { computeReadiness } from '../services/readiness';
 
 const router = Router();
 router.use(requireAuth);
@@ -137,91 +138,14 @@ router.get('/', async (req: AuthRequest, res) => {
   res.json({ documents: docs.map(sanitize) });
 });
 
-const READINESS_TYPES = ['PAN_CARD', 'PASSPORT', 'ADDRESS_PROOF', 'BANK_STATEMENT'] as const;
-
 /**
  * GET /api/documents/readiness
- * Pre-flight readiness score: how many of the core KYC document types are on
- * file (expiring-soon documents count half). Computed from vault metadata.
+ * Pre-flight readiness score: core KYC document types on file (expiring-soon
+ * counts half) weighted 60% + checklist completion 40%. Shared computation
+ * lives in services/readiness.ts (also used by the advisor workspace).
  */
 router.get('/readiness', async (req: AuthRequest, res) => {
-  const docs = await db.listDocumentsByUser(req.user!.userId);
-  const items = READINESS_TYPES.map((documentType) => {
-    const matches = docs.filter((d: any) => d.documentType === documentType);
-    let status: 'PRESENT' | 'EXPIRING_SOON' | 'EXPIRED' | 'MISSING' = 'MISSING';
-    let nearestExpiry: string | null = null;
-    for (const doc of matches) {
-      const expiry = expiryStatus(doc.expiresAt);
-      if (expiry.label === 'VALID' || expiry.label === 'UNKNOWN') {
-        status = 'PRESENT';
-        nearestExpiry = doc.expiresAt ? new Date(doc.expiresAt).toISOString() : null;
-        break;
-      }
-      if (expiry.label === 'EXPIRING_SOON' && status === 'MISSING') {
-        status = 'EXPIRING_SOON';
-        nearestExpiry = doc.expiresAt ? new Date(doc.expiresAt).toISOString() : null;
-      } else if (expiry.label === 'EXPIRED' && status === 'MISSING') {
-        status = 'EXPIRED';
-      }
-    }
-    const score = status === 'PRESENT' ? 1 : status === 'EXPIRING_SOON' ? 0.5 : 0;
-    return { documentType, status, score, count: matches.length, nearestExpiry };
-  });
-
-  const total = items.reduce((sum, i) => sum + i.score, 0);
-  const documentScorePercent = Math.round((total / items.length) * 100);
-
-  // Checklist completion across the user's checklists. Also collects the top
-  // incomplete REQUIRED items (list order, then item order) so the vault can
-  // surface "what's still missing" without a page hop.
-  const lists = await db.listChecklistsByUser(req.user!.userId);
-  let checklistItemsTotal = 0;
-  let checklistItemsDone = 0;
-  let requiredTotal = 0;
-  let requiredDone = 0;
-  const incompleteRequired: Array<{ checklistId: string; checklistTitle: string; itemId: string; title: string }> = [];
-  for (const list of lists) {
-    const listItems = await db.listChecklistItems(list.id);
-    for (const it of listItems as any[]) {
-      checklistItemsTotal += 1;
-      if (it.isCompleted) checklistItemsDone += 1;
-      if (it.isRequired) {
-        requiredTotal += 1;
-        if (it.isCompleted) {
-          requiredDone += 1;
-        } else if (incompleteRequired.length < 3) {
-          incompleteRequired.push({
-            checklistId: list.id,
-            checklistTitle: (list as any).title ?? '',
-            itemId: it.id,
-            title: it.title,
-          });
-        }
-      }
-    }
-  }
-  const checklistScorePercent =
-    checklistItemsTotal > 0 ? Math.round((checklistItemsDone / checklistItemsTotal) * 100) : null;
-
-  const combinedScorePercent =
-    checklistScorePercent === null
-      ? documentScorePercent
-      : Math.round(documentScorePercent * 0.6 + checklistScorePercent * 0.4);
-
-  res.json({
-    scorePercent: documentScorePercent,
-    combinedScorePercent,
-    items,
-    documentsTotal: docs.length,
-    checklist: {
-      scorePercent: checklistScorePercent,
-      itemsTotal: checklistItemsTotal,
-      itemsDone: checklistItemsDone,
-      requiredTotal,
-      requiredDone,
-      incompleteRequired,
-    },
-  });
+  res.json(await computeReadiness(req.user!.userId));
 });
 
 /** GET /api/documents/:id */

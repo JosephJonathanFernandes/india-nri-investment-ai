@@ -251,6 +251,32 @@ describe('API Integration', () => {
       expect(forbidden.status).toBe(404);
     });
 
+    it('remittance snapshot: mint (auth), publicly verify, reject tampered + unauthenticated mint', async () => {
+      const minted = await request(
+        'POST',
+        '/api/remittance/snapshot',
+        { amount: 500000, fromCurrency: 'USD', mode: 'receive' },
+        authToken
+      );
+      expect(minted.status).toBe(201);
+      expect(minted.data.token).toBeDefined();
+      expect(minted.data.path).toMatch(/^\/remittance\/quote\//);
+
+      const verified = await request('GET', `/api/remittance/snapshot/${minted.data.token}`);
+      expect(verified.status).toBe(200);
+      expect(verified.data.verified).toBe(true);
+      expect(verified.data.mode).toBe('receive');
+      expect(verified.data.bestChannelId).toBe(minted.data.comparison.bestChannelId);
+      expect(verified.data.rows.length).toBe(4);
+      expect(verified.data.rows[0].sendAmount).toBeGreaterThan(0);
+
+      const tampered = await request('GET', `/api/remittance/snapshot/${minted.data.token}tampered`);
+      expect(tampered.status).toBe(401);
+
+      const anon = await request('POST', '/api/remittance/snapshot', { amount: 1000, fromCurrency: 'USD' });
+      expect(anon.status).toBe(401);
+    });
+
     it('should return insufficient info without profile', async () => {
       // Create a separate user without profile
       const { status, data } = await request('POST', '/api/auth/register', {
@@ -1073,6 +1099,9 @@ DATE OF BIRTH 12/05/1990`;
       expect(data.workspace.holdingsSummary).toBeDefined();
       expect(Array.isArray(data.workspace.goals)).toBe(true);
       expect(Array.isArray(data.workspace.upcomingDeadlines)).toBe(true);
+      expect(data.workspace.readiness).toBeDefined();
+      expect(typeof data.workspace.readiness.combinedScorePercent).toBe('number');
+      expect(data.workspace.readiness.checklist).toBeDefined();
     });
 
     it('should support advisor notes visible to the client', async () => {

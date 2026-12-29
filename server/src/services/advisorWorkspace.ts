@@ -8,6 +8,7 @@
  */
 
 import { db } from '../db';
+import { computeReadiness } from './readiness';
 import { projectGoal } from './goalPlanner';
 import { computePortfolioSummary } from './portfolio';
 import { buildComplianceCalendar } from './complianceCalendar';
@@ -15,7 +16,7 @@ import { expiryStatus } from './documentOcr';
 import type { ServerLang } from './serverI18n';
 
 export async function buildClientWorkspace(clientUserId: string, lang: ServerLang = 'en') {
-  const [user, profile, goals, holdings, documents, checklists, checks] = await Promise.all([
+  const [user, profile, goals, holdings, documents, checklists, checks, readiness] = await Promise.all([
     db.findUserById(clientUserId),
     db.findUserProfileByUserId(clientUserId),
     db.listGoalsByUser(clientUserId),
@@ -23,6 +24,7 @@ export async function buildClientWorkspace(clientUserId: string, lang: ServerLan
     db.listDocumentsByUser(clientUserId),
     db.listChecklistsByUser(clientUserId),
     db.listEligibilityChecksByUser(clientUserId),
+    computeReadiness(clientUserId),
   ]);
 
   const calendar = buildComplianceCalendar({
@@ -46,6 +48,7 @@ export async function buildClientWorkspace(clientUserId: string, lang: ServerLan
         }
       : null,
     goals: goals.map((g: any) => ({ ...g, projection: projectGoal(g, new Date(), lang) })),
+    readiness,
     holdings,
     holdingsSummary: computePortfolioSummary(holdings),
     documents: documents.map((d: any) => ({

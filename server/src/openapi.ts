@@ -805,6 +805,8 @@ export const openapiSpec = {
     '/api/eligibility/changes': { get: { tags: ['Eligibility'], summary: 'Rules added/removed/changed since the latest check (diff vs fresh evaluation)', security: [{ bearerAuth: [] }] } },
     '/api/remittance/compare': { post: { tags: ['Remittance'], summary: 'Compare remittance channels by total cost vs illustrative mid-market rates; mode=receive solves send amounts for an INR target (optional auth)' } },
     '/api/remittance/currencies': { get: { tags: ['Remittance'], summary: 'Supported currencies for remittance comparison' } },
+    '/api/remittance/snapshot': { post: { tags: ['Remittance'], summary: 'Mint a signed shareable remittance quote snapshot (30 days)', security: [{ bearerAuth: [] }] } },
+    '/api/remittance/snapshot/{token}': { get: { tags: ['Remittance'], summary: 'Publicly verify a remittance quote snapshot' } },
     '/api/advisor/clients': {
       get: { tags: ['Advisor'], summary: 'List my clients', security: [{ bearerAuth: [] }] },
       post: { tags: ['Advisor'], summary: 'Invite a client by email', security: [{ bearerAuth: [] }] },

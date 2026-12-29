@@ -118,6 +118,57 @@ export function verifyPassportToken(token: string): PassportPayload | null {
   }
 }
 
+export interface RemittanceSnapshotPayload {
+  purpose: 'remittance-quote';
+  userId: string;
+  mode: 'send' | 'receive';
+  amount: number;
+  fromCurrency: string;
+  toCurrency: string;
+  midRate: number;
+  version: string;
+  bestChannelId: string;
+  rows: Array<{
+    channelId: string;
+    label: string;
+    receivedInr: number;
+    totalCostInr: number;
+    costPercent: number;
+    sendAmount?: number;
+    savingsVsWorstInr?: number;
+  }>;
+  issuedAt: string;
+}
+
+/** Signed, self-contained remittance comparison snapshot for public verification links (30 days). */
+export function generateRemittanceSnapshotToken(
+  payload: Omit<RemittanceSnapshotPayload, 'purpose' | 'issuedAt'>
+): string {
+  const options: SignOptions = {
+    expiresIn: '30d',
+    issuer: 'nri-investment-simplifier',
+    audience: 'nri-investment-simplifier',
+  };
+  return jwt.sign(
+    { ...payload, purpose: 'remittance-quote', issuedAt: new Date().toISOString() } as RemittanceSnapshotPayload,
+    config.jwtAccessSecret,
+    options
+  );
+}
+
+export function verifyRemittanceSnapshotToken(token: string): RemittanceSnapshotPayload | null {
+  try {
+    const options: VerifyOptions = {
+      issuer: 'nri-investment-simplifier',
+      audience: 'nri-investment-simplifier',
+    };
+    const payload = jwt.verify(token, config.jwtAccessSecret, options) as RemittanceSnapshotPayload;
+    return payload.purpose === 'remittance-quote' ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 export function verifyMfaToken(token: string): MfaTokenPayload | null {
   try {
     const options: VerifyOptions = {

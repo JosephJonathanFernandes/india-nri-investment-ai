@@ -60,7 +60,7 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Eligibility Checker** | Deterministic rules engine across 9 investment categories × 7 countries × NRI/OCI/Other statuses (57 versioned rules) |
 | **Regulatory Time Machine** | Re-run any check/simulator scenario as of a past or future date: rule effective windows and drafts that take effect by then join the verdict (marked illustrative), with historical/projected mode badges |
 | **Eligibility Passport** | Mint a signed, shareable verdict link (30-day JWT snapshot of outcome + rule versions) that anyone can verify publicly at `/passport/:token` — no account needed |
-| **Remittance Cost Comparer** | Compare sending money to India across 4 channels by total cost (fees + FX markup vs illustrative mid-market rates), effective rate and amount received; reverse mode ("recipient receives INR X") solves each channel's required send amount with savings vs the priciest channel; versioned reference rates, clearly marked illustrative |
+| **Remittance Cost Comparer** | Compare sending money to India across 4 channels by total cost (fees + FX markup vs illustrative mid-market rates), effective rate and amount received; reverse mode ("recipient receives INR X") solves each channel's required send amount with savings vs the priciest channel; signed users can mint a shareable quote link (30-day JWT snapshot, publicly verifiable at `/remittance/quote/:token`); versioned reference rates, clearly marked illustrative |
 | **Rules-Changed Digest** | On the history page, diffs your latest check against a fresh evaluation — rules newly applicable, removed, or with changed outcomes/versions since that check |
 | **Document Readiness Score** | Combined pre-flight score in the vault: document presence (PAN/passport/address proof/bank statement, expiring-soon counts half) weighted 60% + checklist completion (required items tracked separately) weighted 40% — shows both components and the top incomplete required items with a checklist deep link |
 | **AI Regulatory Assistant** | RAG-enabled chat (OpenAI GPT-4o-mini with mock fallback), cites RBI/SEBI/Income Tax sources, separates eligibility from tax advice |
@@ -78,7 +78,7 @@ Helps NRIs understand which investments in India may be available to them based 
 | **Goal Planner** | Target corpus + date → required monthly contribution, projected corpus and progress; horizon-based category suggestions with a live eligibility preview for your profile |
 | **Family Profiles** | Separate eligibility profile per family member (spouse/parents/children) with one-click deep links into the scenario simulator |
 | **Document Vault** | Upload PAN/passport/visa/bank documents (≤5 MB) with in-browser OCR (tesseract.js), server-side field extraction, expiry reminders, checklist mapping and download |
-| **Advisor Workspace** | CAs/advisors (role `ADVISOR`) invite clients by email; after client acceptance they see an aggregated, read-only workspace (goals, holdings/XIRR, documents, deadlines, recent checks) with notes and JSON report export. Demo advisor: `advisor@nrisimplifier.local` / `AdvisorChangeMe123!` |
+| **Advisor Workspace** | CAs/advisors (role `ADVISOR`) invite clients by email; after client acceptance they see an aggregated, read-only workspace (goals, holdings/XIRR, documents, readiness score, deadlines, recent checks) with notes and JSON report export. Demo advisor: `advisor@nrisimplifier.local` / `AdvisorChangeMe123!` |
 | **PWA (offline)** | Installable app with service worker: static assets cache-first, API GETs network-first with offline fallback, offline banner; auth/write requests are never cached |
 | **Hindi (हिन्दी) UI** | EN/हिं toggle persisted per device with browser-language detection; applied across navigation, landing, onboarding, dashboard, eligibility, simulator, assistant, checklist, comparison, tax, calendar, capital gains, portfolio, goals, family, vault, alerts, rule explorer, advisor, settings and auth — including server-generated content (eligibility summaries, all 59 rule explanations, category guidance, tax/capital-gains narratives, compliance calendar, goal suggestions) via `lang` on the API |
 | **Email delivery** | SMTP (nodemailer) with webhook-relay fallback and log-only mode; used for watchlist rule-change alerts and welcome mail, never throws into request paths |
@@ -357,6 +357,8 @@ Tests cover:
 | `/api/eligibility/history` | GET | User's check history | Required |
 | `/api/eligibility/changes` | GET | Rules added/removed/changed since your latest check | Required |
 | `/api/remittance/compare` | POST | Compare remittance channels (`mode: send|receive`; receive solves send amounts for an INR target) (illustrative) | Optional |
+| `/api/remittance/snapshot` | POST | Mint a signed shareable remittance quote snapshot | Required |
+| `/api/remittance/snapshot/:token` | GET | Publicly verify a remittance quote snapshot | Public |
 | `/api/remittance/currencies` | GET | Supported currencies | Public |
 | `/api/documents/readiness` | GET | Combined pre-flight score (documents 60% + checklist 40%) incl. top incomplete required items | Required |
 | `/api/investments/categories` | GET | List 9 investment categories | Optional |

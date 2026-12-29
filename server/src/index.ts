@@ -33,6 +33,7 @@ import documentRoutes from './routes/documents';
 import advisorRoutes from './routes/advisor';
 import passkeyRoutes from './routes/passkeys';
 import remittanceRoutes from './routes/remittance';
+import remittanceSnapshotRoutes from './routes/remittanceSnapshot';
 import { validateCsrfToken } from './middleware/csrf';
 import { openapiSpec } from './openapi';
 
@@ -281,6 +282,7 @@ app.use('/api/family', familyRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/remittance', remittanceRoutes);
+app.use('/api/remittance', remittanceSnapshotRoutes);
 
 // ---------------------------------------------------------------------------
 // Sentry error handler (must be before other error handlers)

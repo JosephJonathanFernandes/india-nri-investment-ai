@@ -7,13 +7,15 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Navbar } from '@/components/layout/Navbar';
-import { ArrowRightLeft, Trophy } from 'lucide-react';
+import { ArrowRightLeft, Trophy, Share2 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 const inr = (n: number) =>
   new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
 
 export default function Remittance() {
   const { t } = useLanguage();
+  const { isAuthenticated } = useAuth();
   const [currencies, setCurrencies] = useState<string[]>(['USD', 'EUR', 'GBP', 'AED']);
   const [mode, setMode] = useState<'send' | 'receive'>('send');
   const [amount, setAmount] = useState('5000');
@@ -21,6 +23,8 @@ export default function Remittance() {
   const [comparison, setComparison] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [quoteLink, setQuoteLink] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     api.get<{ currencies: string[] }>('/remittance/currencies')
@@ -46,6 +50,23 @@ export default function Remittance() {
 
   useEffect(() => { compare(); /* initial comparison */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const shareQuote = async () => {
+    setSharing(true);
+    setError(null);
+    try {
+      const res = await api.post<any>('/remittance/snapshot', {
+        amount: Number(amount),
+        fromCurrency,
+        mode,
+      });
+      const link = `${window.location.origin}${res.path}`;
+      setQuoteLink(link);
+      try { await navigator.clipboard.writeText(link); } catch { /* clipboard may be unavailable */ }
+    } catch (err: any) {
+      setError(err.message || 'Could not create shareable quote link.');
+    } finally { setSharing(false); }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-navy-900">
@@ -81,7 +102,17 @@ export default function Remittance() {
                 </Select>
               </div>
               <Button type="submit" variant="emerald" disabled={loading}>{loading ? '…' : t('rem.compare')}</Button>
+              {isAuthenticated && comparison && (
+                <Button type="button" variant="outline" onClick={shareQuote} disabled={sharing}>
+                  <Share2 className="w-4 h-4 mr-1" /> {sharing ? '…' : t('rem.share')}
+                </Button>
+              )}
             </form>
+            {quoteLink && (
+              <p className="mt-3 text-xs text-emerald-700 dark:text-emerald-300 break-all">
+                {t('rem.shareCopied')}: <a href={quoteLink} className="underline" target="_blank" rel="noopener noreferrer">{quoteLink}</a>
+              </p>
+            )}
           </CardContent>
         </Card>
 
