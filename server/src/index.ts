@@ -152,7 +152,24 @@ if (sentryEnabled) {
 // ---------------------------------------------------------------------------
 // Security & CORS
 // ---------------------------------------------------------------------------
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  })
+);
 app.use(
   cors({
     origin: config.frontendUrl,
@@ -198,36 +215,12 @@ app.get('/api/health/live', (_req: Request, res: Response) => {
   res.json({ status: 'alive', service: 'nri-investment-simplifier-server' });
 });
 
-// Readiness probe - service is ready to serve requests
-app.get('/api/health/ready', async (_req: Request, res: Response) => {
+// Readiness probe + full health check share one implementation: the service
+// is ready when the data layer responds. In in-memory (demo/test) mode
+// $connect() is a no-op success, so readiness still reports ready.
+const runHealthChecks = async (): Promise<{ healthy: boolean; checks: Record<string, string> }> => {
   const checks: Record<string, string> = {};
   let healthy = true;
-
-  // Check database connectivity
-  try {
-    await db.$connect();
-    checks.database = 'connected';
-  } catch (err) {
-    checks.database = 'disconnected';
-    healthy = false;
-    logger.error({ error: err }, 'Database health check failed');
-  }
-
-  // Check Prisma status
-  checks.prisma = usePrisma ? 'connected' : 'in-memory';
-
-  if (healthy) {
-    res.status(200).json({ status: 'ready', checks });
-  } else {
-    res.status(503).json({ status: 'unready', checks });
-  }
-});
-
-// Full health check (combined liveness + readiness)
-app.get('/api/health', async (_req: Request, res: Response) => {
-  const checks: Record<string, string> = {};
-  let healthy = true;
-
   try {
     await db.$connect();
     checks.database = 'connected';
@@ -236,25 +229,43 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     healthy = false;
     logger.error({ error: err }, 'Health check database failed');
   }
-
   checks.prisma = usePrisma ? 'connected' : 'in-memory';
+  return { healthy, checks };
+};
 
+app.get('/api/health/ready', async (_req: Request, res: Response) => {
+  const { healthy, checks } = await runHealthChecks();
   if (healthy) {
-    res.json({
-      status: 'ok',
-      service: 'nri-investment-simplifier-server',
-      env: config.nodeEnv,
-      version: '1.0.0',
-      checks,
-    });
+    res.status(200).json({ status: 'ready', checks });
   } else {
-    res.status(503).json({
-      status: 'unhealthy',
-      service: 'nri-investment-simplifier-server',
-      env: config.nodeEnv,
-      checks,
-    });
+    res.status(503).json({ status: 'unready', checks });
   }
+});
+
+// Full health check (combined liveness + readiness), with version metadata.
+app.get('/api/health', async (_req: Request, res: Response) => {
+  const { healthy, checks } = await runHealthChecks();
+  const body = {
+    service: 'nri-investment-simplifier-server',
+    env: config.nodeEnv,
+    version: '1.0.0',
+    checks,
+  };
+  if (healthy) {
+    res.json({ status: 'ok', ...body });
+  } else {
+    res.status(503).json({ status: 'unhealthy', ...body });
+  }
+});
+
+// Version endpoint (public, no auth): identifies the deployed build.
+app.get('/api/version', (_req: Request, res: Response) => {
+  res.json({
+    name: 'nri-investment-simplifier-server',
+    version: '1.0.0',
+    env: config.nodeEnv,
+    uptimeSec: Math.round(process.uptime()),
+  });
 });
 
 // ---------------------------------------------------------------------------

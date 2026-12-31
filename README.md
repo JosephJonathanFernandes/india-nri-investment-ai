@@ -45,6 +45,7 @@ Helps NRIs understand which investments in India may be available to them based 
 - [Admin Panel](#-admin-panel)
 - [Deployment](#-deployment)
 - [Contributing](#-contributing)
+- [Security](#-security)
 - [License](#-license)
 - [Disclaimer](#-disclaimer)
 
@@ -297,7 +298,7 @@ ADMIN_PASSWORD=AdminChangeMe123!
 
 ## 🗄 Database
 
-The Prisma schema defines 14 models with timestamps, indexes, relations, and rule versioning.
+The Prisma schema defines 20+ models with timestamps, indexes, relations, and rule versioning.
 
 ```bash
 cd server
@@ -316,7 +317,7 @@ npx prisma db seed   # or: npx tsx src/seed.ts
 
 ```bash
 cd server
-npm test          # Vitest (174 tests: rules engine, services + API integration, all passing)
+npm test          # Vitest (184 backend tests: rules engine, services + API integration, all passing)
 ```
 
 Tests cover:
@@ -458,6 +459,17 @@ The server container runs `prisma migrate deploy`, seeds demo data, then starts 
 5. Open a Pull Request
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+
+---
+
+## 🔒 Security
+
+- **Authentication:** JWT access/refresh tokens in httpOnly cookies, server-side revocable sessions, bcrypt password hashing, account lockout after repeated failures, CSRF protection, and per-IP rate limiting.
+- **Second factors:** RFC 6238 TOTP MFA with recovery codes, plus WebAuthn passkeys with clone-detection counters.
+- **Transport/API:** Helmet security headers (including a restrictive Content-Security-Policy), strict CORS to the configured frontend origin, Zod-validated inputs with consistent JSON errors.
+- **Data protection:** GDPR-style export and account deletion, audit logging, masked document fields in advisor views, and no file bytes exposed to advisors.
+
+> Reporting a vulnerability: please open a private security advisory on GitHub rather than a public issue.
 
 ---
 
